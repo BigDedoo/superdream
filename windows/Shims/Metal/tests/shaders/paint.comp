@@ -1,0 +1,4 @@
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 0) uniform writeonly image2D target;
+layout(buffer_reference, scalar) readonly buffer Look { float v; };
+void main() { ivec2 p = ivec2(gl_GlobalInvocationID.xy); bool on = ((p.x / 16 + p.y / 16) & 1) == 0; imageStore(target, p, on ? vec4(Look(V(0)).v, .25, 0, 1) : vec4(0, .5, 1, 1)); }

@@ -1,0 +1,4 @@
+module AudioNative {
+  header "AudioNative.h"
+  export *
+}

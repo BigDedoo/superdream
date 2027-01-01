@@ -1,0 +1,5 @@
+module HostNative {
+  header "HostNative.h"
+  header "../classic/tape.h"
+  export *
+}

@@ -1,0 +1,195 @@
+// Installer, signature and save tests against real files. Run with tests/run.py <folder with base.prismpack, packs.json*> <scratch folder>.
+import Darwin
+import Foundation
+
+nonisolated(unsafe) var failures = 0
+func check(_ name: String, _ good: Bool) {
+  print(good ? "ok    " : "FAILED", name)
+  if !good { failures += 1 }
+}
+func hex(_ text: String) -> Data {
+  let digits = Array(text.utf8).map { UInt8($0 < 58 ? $0 - 48 : $0 - 87) }
+  return Data(stride(from: 0, to: digits.count, by: 2).map { digits[$0] << 4 | digits[$0 + 1] })
+}
+func fails(_ body: () throws -> Void) -> Bool { do { try body(); return false } catch { return true } }
+
+@main struct Main {
+  static let revision = "f3ae088181bf583e55daf962a92bb46f4f1d07b7"
+
+  static func signatures(_ pack: URL) throws {
+    // RFC 8032, section 7.1, tests 1 and 2.
+    for (key, message, signature) in [
+      ("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a", "",
+       "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b"),
+      ("3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c", "72",
+       "92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00"),
+    ] {
+      let k = try Curve25519.Signing.PublicKey(rawRepresentation: hex(key))
+      check("RFC 8032 vector", k.isValidSignature(hex(signature), for: hex(message)))
+      check("RFC 8032 wrong message", !k.isValidSignature(hex(signature), for: Data([1, 2])))
+    }
+    let index = try Data(contentsOf: pack.appendingPathComponent("packs.json"))
+    let signature = try Data(contentsOf: pack.appendingPathComponent("packs.json.sig"))
+    let key = try Curve25519.Signing.PublicKey(rawRepresentation: Data(base64Encoded: "wfqyA51vOWW5LnkB0OGNvDVgFoyLHmTCBrcvsbt3gk0=")!)
+    check("catalog signature", key.isValidSignature(signature, for: index))
+    var bad = index; bad[1000] ^= 1
+    check("changed catalog refused", !key.isValidSignature(signature, for: bad))
+    for i in [0, 31, 32, 63] {
+      var bad = signature; bad[i] ^= 4
+      check("changed signature byte \(i) refused", !key.isValidSignature(bad, for: index))
+    }
+  }
+
+  static func files(_ folder: URL) throws {
+    let file = folder.appendingPathComponent("d\u{e9}j\u{e0} vu.bin")
+    try Data(count: 70_000).write(to: file)
+    var info = stat(), again = stat()
+    check("lstat", lstat(file.path, &info) == 0 && info.st_size == 70_000 && info.st_nlink == 1 && info.st_mode & S_IFMT == S_IFREG)
+    check("lstat folder", lstat(folder.path, &again) == 0 && again.st_mode & S_IFMT == S_IFDIR)
+    check("lstat missing", lstat(file.path + "x", &again) == -1 && errno == ENOENT)
+    let fd = open(file.path, O_RDONLY | O_NOFOLLOW_ANY)
+    let stream = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+    check("fstat", fstat(stream, &again) == 0 && again.st_ino == info.st_ino && again.st_ctimespec.tv_nsec == info.st_ctimespec.tv_nsec)
+    try stream.close()
+    Thread.sleep(forTimeInterval: 0.02)
+    try Data([1]).write(to: file)
+    check("change time moves", lstat(file.path, &again) == 0 && (again.st_ctimespec.tv_sec, again.st_ctimespec.tv_nsec) != (info.st_ctimespec.tv_sec, info.st_ctimespec.tv_nsec))
+    check("exclusive create", open(file.path, O_WRONLY | O_CREAT | O_EXCL) == -1 && errno == EEXIST)
+    let other = folder.appendingPathComponent("other")
+    try Data([2]).write(to: other)
+    check("exclusive rename", renamex_np(other.path, file.path, UInt32(RENAME_EXCL)) == -1 && errno == EEXIST)
+    // A junction needs no privilege, unlike a symbolic link.
+    let link = folder.appendingPathComponent("link"), target = folder.appendingPathComponent("target")
+    try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
+    try Data([3]).write(to: target.appendingPathComponent("f"))
+    let p = Process()
+    p.executableURL = URL(fileURLWithPath: "C:/Windows/System32/cmd.exe")
+    p.arguments = ["/c", "mklink", "/J", link.path.replacingOccurrences(of: "/", with: "\\"), target.path.replacingOccurrences(of: "/", with: "\\")]
+    p.standardOutput = FileHandle.nullDevice
+    try p.run(); p.waitUntilExit()
+    check("junction is a link", lstat(link.path, &again) == 0 && again.st_mode & S_IFMT == S_IFLNK)
+    check("open through junction refused", open(link.path + "/f", O_RDONLY | O_NOFOLLOW_ANY) == -1 && errno == ELOOP)
+    let real = realpath(link.path, nil)!
+    check("realpath", String(cString: real).hasSuffix("/target"))
+    free(real)
+  }
+
+  static func saves(_ root: URL) throws {
+    let digest = String(repeating: "ab", count: 20), fm = FileManager.default
+    let item = Cartridge(url: root.appendingPathComponent("x.gba"), digest: digest, title: "x")
+    let save = root.appendingPathComponent(digest + ".sav"), state = root.appendingPathComponent(digest + "-v1.state")
+    let folder = root.appendingPathComponent("SaveBackups/" + digest)
+    try SaveBackup.recover(item, in: root)
+    check("no save, no backup", !fm.fileExists(atPath: folder.path))
+    try Data([1, 2, 3]).write(to: save)
+    try Data([9]).write(to: state)
+    try SaveBackup.recover(item, in: root)
+    try SaveBackup.recover(item, in: root)
+    check("one copy of an unchanged save", try fm.contentsOfDirectory(atPath: folder.path).count == 1)
+    check("current state kept", fm.fileExists(atPath: state.path))
+    try fm.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -60)], ofItemAtPath: state.path)
+    try SaveBackup.recover(item, in: root)
+    check("outdated state retired", !fm.fileExists(atPath: state.path) && fm.fileExists(atPath: folder.appendingPathComponent("replaced-v1.state").path))
+    for i in 0..<14 { try Data([7]).write(to: folder.appendingPathComponent(String(format: "2001-01-01 00-00-%02d.sav", i))) }
+    try fm.removeItem(at: folder.appendingPathComponent(try fm.contentsOfDirectory(atPath: folder.path).filter { $0.hasPrefix("202") }[0]))
+    try SaveBackup.recover(item, in: root)
+    let left = try fm.contentsOfDirectory(atPath: folder.path).filter { $0.hasSuffix(".sav") }.sorted()
+    check("ten copies kept, oldest dropped", left.count == 10 && left[0] == "2001-01-01 00-00-05.sav")
+  }
+
+  @MainActor static func input() {
+    var keys: Int32 = 512, taps: Int32 = 0, stick = SIMD2<Float>(0.5, 0)
+    HostInput.merge(&keys, &taps, &stick)
+    check("idle host leaves touch input alone", keys == 512 && taps == 0 && stick.x == 0.5)
+    HostInput.set(1); HostInput.set(0)
+    HostInput.merge(&keys, &taps, &stick)
+    check("short press lasts one tick", keys == 513 && taps == 1)
+    taps = 0
+    HostInput.merge(&keys, &taps, &stick)
+    check("and ends", keys == 512 && taps == 0)
+    HostInput.set(64); HostInput.set(64 | 16)
+    HostInput.merge(&keys, &taps, &stick)
+    check("new axis leads the diagonal", stick.x > -stick.y && stick.y < 0 && abs(stick.x * stick.x + stick.y * stick.y - 1) < 0.01)
+    HostInput.set(0)
+    HostInput.merge(&keys, &taps, &stick)
+    check("stick returns to rest", stick == .zero)
+  }
+
+  static func same(_ a: URL, _ b: URL) throws -> Bool {
+    let fm = FileManager.default
+    let left = try fm.subpathsOfDirectory(atPath: a.path).sorted(), right = try fm.subpathsOfDirectory(atPath: b.path).sorted()
+    guard left == right, !left.isEmpty else { return false }
+    for name in left {
+      var directory: ObjCBool = false
+      _ = fm.fileExists(atPath: a.path + "/" + name, isDirectory: &directory)
+      if directory.boolValue { continue }
+      // The pack keeps binaries in compressed blocks, which the game expands while loading.
+      let stored = try Data(contentsOf: a.appendingPathComponent(name)), plain = try CompactAsset(stored)?.expanded() ?? stored
+      guard try plain == Data(contentsOf: b.appendingPathComponent(name)) else { print("      differs:", name); return false }
+    }
+    print("      \(left.count) entries compared")
+    return true
+  }
+
+  static func timed<T>(_ name: String, _ body: () throws -> T) rethrows -> T {
+    let start = Date()
+    defer { print(String(format: "      %@: %.1f s", name, Date().timeIntervalSince(start))) }
+    return try body()
+  }
+
+  static func main() async throws {
+    setvbuf(stdout, nil, Int32(_IONBF), 0)
+    let pack = URL(fileURLWithPath: CommandLine.arguments[1]), root = URL(fileURLWithPath: CommandLine.arguments[2])
+    let content = CommandLine.arguments.count > 3 ? URL(fileURLWithPath: CommandLine.arguments[3]) : nil
+    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    try signatures(pack)
+    try files(root.appendingPathComponent("files").created())
+    try saves(root.appendingPathComponent("saves").created())
+    await input()
+
+    let storage = try root.appendingPathComponent("store").created()
+    nonisolated(unsafe) var validations = 0
+    let graphics = GraphicsPack(revision: revision, storage: storage) { url in
+      validations += 1
+      guard FileManager.default.fileExists(atPath: url.appendingPathComponent("scene.json").path) else { throw CocoaError(.fileReadCorruptFile) }
+    }
+    check("nothing installed", try graphics.installed() == nil)
+    let folder = try timed("install") { try graphics.install(file: pack.appendingPathComponent("base.prismpack")) }
+    check("installed", try timed("first check") { try graphics.installed() } == folder)
+    let before = validations
+    check("receipt spares validation", try timed("second check") { try graphics.installed() } == folder && validations == before)
+    if let content { check("same files as the reference extraction", try same(folder, content)) }
+    // A changed file must be noticed.
+    let victim = folder.appendingPathComponent("scene.json"), good = try Data(contentsOf: victim)
+    try (good + Data([32])).write(to: victim)
+    _ = try? graphics.installed()
+    check("changed file triggers validation", validations > before)
+
+    if CommandLine.arguments.contains("--network") {
+      do {
+        let offer = try await graphics.offer()
+        check("catalog from GitHub", offer.map { $0.downloadBytes > 600_000_000 } ?? false)
+        if CommandLine.arguments.contains("--download"), let offer {
+          let second = GraphicsPack(revision: revision, storage: try root.appendingPathComponent("store2").created()) { _ in }
+          nonisolated(unsafe) var last: Int64 = 0
+          let start = Date()
+          let url = try await second.install(offer) { bytes in
+            if bytes - last > 100_000_000 { last = bytes; print("      \(bytes / 1_000_000) MB") }
+          }
+          print(String(format: "      download and install: %.1f s", Date().timeIntervalSince(start)))
+          if let content { check("downloaded files match the reference extraction", try same(url, content)) }
+        }
+      } catch { check("network: \(error)", false) }
+    }
+    print(failures == 0 ? "all passed" : "\(failures) failed")
+    exit(failures == 0 ? 0 : 1)
+  }
+}
+
+extension URL {
+  func created() throws -> URL {
+    try? FileManager.default.removeItem(at: self)
+    try FileManager.default.createDirectory(at: self, withIntermediateDirectories: true)
+    return self
+  }
+}

@@ -1,0 +1,13 @@
+// As the game's compiler writes kernels: the threadgroup size in constants, the grid in the second push constant
+layout(local_size_x_id = 2000, local_size_y_id = 2001, local_size_z_id = 2002) in;
+layout(constant_id = 5) const uint extra = 0;
+layout(constant_id = 1005) const bool given = false;
+layout(buffer_reference, scalar) buffer Numbers { uint v[]; };
+void main() {
+  uint64_t g = uint64_t(push.fragmentTable);
+  uvec3 grid = uvec3(g & 0x1fffffUL, (g >> 21) & 0x1fffffUL, (g >> 42) & 0x1fffffUL);
+  if (g == 0UL) grid = gl_NumWorkGroups * gl_WorkGroupSize;
+  if (any(greaterThanEqual(gl_GlobalInvocationID, grid))) return;
+  uvec3 p = gl_GlobalInvocationID;
+  atomicAdd(Numbers(V(0)).v[p.y * grid.x + p.x], 1000 * gl_WorkGroupSize.x + 100 * grid.y + (given ? extra : 7));
+}

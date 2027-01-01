@@ -1,0 +1,104 @@
+# superdream on Windows
+
+Two programs share one data folder:
+
+- `superdream.exe` runs the iOS app's own code for Pokémon Emerald (English) with 3D graphics, over the frameworks in
+  `windows/Shims`. It needs a graphics card with a Vulkan 1.3 driver.
+- `superdream-classic.exe` shows the original picture of any Game Boy, Game Boy Color or Game Boy Advance game. It uses only
+  the emulator bridge in `ios/Console/Core.c` and SDL3. The launcher opens it for every game that has no 3D version.
+
+No cartridge image is included or downloaded. You need your own.
+
+## Build
+
+Prerequisites on 64-bit Windows 10 or 11: Visual Studio Build Tools (MSVC x64) with CMake, Swift 6.4+ for Windows, the
+Vulkan 1.3 SDK, and Python 3.10+.
+
+From the repository root:
+
+```sh
+python windows/setup.py                     # fetches & verifies third-party libs into .local/windows/ and builds mGBA
+python windows/build.py Classic Host -j 8   # builds superdream-classic.exe and superdream.exe
+python windows/shaders/build.py             # compiles Metal shaders and the compositor to SPIR-V
+python windows/package.py --zip             # builds a standalone folder and ZIP
+```
+
+`windows/setup.py` downloads and verifies the pinned mGBA, SDL3, zlib, Brotli, LZFSE and Slang dependencies into
+`.local/windows/`. `SD_OUT` selects an alternate build directory. `package.py` converts the handheld HEIC photographs to
+PNG and needs Pillow and `pillow-heif` (`python -m pip install pillow pillow-heif`).
+
+To run from the build folder without packaging:
+
+```sh
+python windows/package.py --hardware .local/windows/hardware   # once: photographs of the handheld as PNG
+```
+
+Then run `superdream.exe` with `SD_SHADERS`, `SD_HARDWARE`, and optionally `SD_CONTENT` pointing to your compiled shaders,
+hardware directory, and local unpacked graphics directory (if not using the downloaded pack).
+
+## Keys
+
+| | Both programs |
+| --- | --- |
+| Arrows, WASD, D-pad, stick | Move |
+| X / Z | A / B. Gamepads follow the printed letters; without letters the right button is A |
+| Q / E, triggers, shoulders | L / R |
+| Enter, Backspace or right Shift | Start, Select |
+| Tab / F3 | Fast forward (`superdream.exe`: hold Tab or press F3 to toggle 4×; classic: hold Tab) |
+| F2 | A and S become L and R, arrows move |
+| F8 | Keep running in the background, or pause |
+| F11, Alt+Enter | Full screen |
+| F12 | Screenshot, in `Screenshots` of the data folder |
+| Ctrl+O, drag and drop | Open another game |
+
+In `superdream.exe`, hold `Tab` or press `F3` to toggle 4× fast forward, `F1` changes between the original and the 3D
+picture, `Esc` pauses, and the mouse or a touch screen works like a finger on iOS. In the classic player `F1` lists all
+keys: states (`F5`/`F9`, slots `F6`/`F7`, undo `Shift+F9`), fast forward (`Tab`), volume (`-` and `=`), picture size
+(`F10`), pause (`P`) and restart (`Ctrl+R`).
+
+## Data
+
+Everything is below `%LOCALAPPDATA%\SuperdreamPort`, or the folder in `SD_DATA`. `<sha1>` identifies the game.
+
+| | |
+| --- | --- |
+| `<sha1>.sav` | The cartridge's battery save. Both programs use the same file |
+| `<sha1>-v1.state` | The exact place at the last exit. Ignored and set aside when the `.sav` is newer |
+| `SaveBackups/<sha1>/` | The last ten distinct saves, copied when a game opens |
+| `States/<sha1>/` | Save states of the classic player |
+| `Packs/` | Installed 3D graphics, about 750 MB |
+| `superdream.json`, `classic.ini` | Settings and the last game |
+
+The battery save is written while you play, shortly after the game saves, so it survives a crash of the program.
+The graphics come from the project's GitHub releases. The signed catalog, every part and every file are verified
+with the iOS app's own installer before they are used.
+
+## Automated runs
+
+```sh
+superdream-classic game.gba --frames 600 --input walk.tape --screenshot out.png     # no window, as fast as possible
+superdream game.gba --frames 600 --keys walk.tape --screenshot out.png --size 1280x720
+```
+
+A tape is text: `120 A+RIGHT` holds those keys from frame 120, `130 -` releases them. Both programs count emulated frames.
+`--windowed` runs in real time in a window with sound. `--help` lists the rest.
+
+## Tests
+
+```sh
+python windows/host/tests/sunseed.py .local/windows/roms                        # builds two homebrew test games (MIT Sunseed + battery)
+python windows/host/tests/classic_live.py <bin-dir> .local/windows/roms         # opens windows for about a minute
+python windows/shaders/tests/run.py                                             # GPU-vs-CPU shader compiler tests (needs vulkan, numpy)
+python windows/Shims/Metal/tests/build.py                                       # Metal/Vulkan shim tests
+python windows/Shims/UIKit/tests/build.py                                       # UIKit/QuartzCore shim tests
+python windows/CartridgeUI/tests/run.py PACK_DIR SCRATCH_DIR CONTENT_DIR --network   # installer, signatures, saves
+```
+
+`PACK_DIR` holds `base.prismpack`, `packs.json` and `packs.json.sig`; `--download` also downloads the whole pack.
+
+## Distribution
+
+Read [LICENSING.md](../LICENSING.md), [TRADEMARKS.md](../TRADEMARKS.md) and
+[THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) first. The Emerald code and graphics are for noncommercial use,
+and the superdream name is reserved: a build that you pass on needs a name of its own.
+[INTEGRATION.md](INTEGRATION.md) explains how the iOS sources are adapted.

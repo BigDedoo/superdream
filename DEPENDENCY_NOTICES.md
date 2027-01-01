@@ -1,6 +1,6 @@
 # superdream dependency notices
 
-These notices accompany the source handoff described in [Source and rebuild](DEPENDENCY_REBUILD.md). Keep this file, that guide and the three files in `notices/` together. The app source ZIPs contain the app and build helpers. The helpers obtain mGBA separately. The local build links a static emulator library into **superdream classic** and **superdream**. The optional **GroveDemo** uses the sample graphics modules without the emulator.
+These notices accompany the source handoff described in [Source and rebuild](DEPENDENCY_REBUILD.md). Keep this file, that guide and the files in `notices/` together. The app source ZIPs contain the app and build helpers. The helpers obtain mGBA separately. The local build links a static emulator library into **superdream classic** and **superdream**. The optional **GroveDemo** uses the sample graphics modules without the emulator.
 
 ## Emulator
 
@@ -55,3 +55,27 @@ The files below preserve the exact bytes and line endings from the pinned source
 | [mgba-MPL-2.0.txt](notices/mgba-MPL-2.0.txt) | `LICENSE` | `fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85` |
 | [inih-BSD-3-Clause.txt](notices/inih-BSD-3-Clause.txt) | `src/third-party/inih/LICENSE.txt` | `9ae3b39e83e9158e44b67733baa3bb2d84e80efdcfb14a5820210a42c7abdf7f` |
 | [blip_buf-LGPL-2.1.txt](notices/blip_buf-LGPL-2.1.txt) | `src/third-party/blip_buf/license.txt` | `319daefe38ebeead3df178e5937898a52d67c0c795f54f1c0bb10ac3b9cffb63` |
+
+## Windows port dependencies
+
+The Windows port links the same mGBA 0.10.5 (including inih and blip_buf 1.1.0) and optional Draco 1.5.9 sources, plus the dependencies below. `windows/setup.py` downloads and verifies them into `.local/windows/`.
+
+- **SDL3 3.4.22** · Copyright (C) 1997-2026 Sam Lantinga. [zlib License](notices/sdl3-Zlib.txt). Used for windowing, input and Classic player audio output (`SDL3.dll`).
+- **Brotli 1.2.0** · Copyright (c) 2009, 2010, 2013-2016 by the Brotli Authors. [MIT License](notices/brotli-MIT.txt). Compiled into the Windows `Compression` shim.
+- **LZFSE 1.0** · Copyright (c) 2015-2016, Apple Inc. [BSD-3-Clause](notices/lzfse-BSD-3-Clause.txt). Compiled into the Windows `Compression` shim.
+- **zlib 1.3.1** · Copyright (C) 1995-2024 Jean-loup Gailly and Mark Adler (upstream `LICENSE` carries 1995-2022). [zlib License](notices/zlib-Zlib.txt). Compiled into the Windows `zlib` and `Compression` shims. `zlib.h` marks one local alteration (`__asm__("sd_zlib_crc32")` on `crc32`) to avoid a static-link symbol collision with mGBA's `crc32`.
+- **TweetNaCl 20140427 (Ed25519)** · Public domain (Daniel J. Bernstein, Bernard van Gastel, Wesley Janssen, Tanja Lange, Peter Schwabe, Sjaak Smetsers). Field and group arithmetic in `windows/CartridgeUI/native/ed25519.c`, paired with Windows CNG SHA-512.
+- **Slang** · [Apache-2.0 with LLVM Exception](notices/slang-Apache-2.0.txt). Build-time shader compiler (`slangc`) for `windows/Shims/QuartzCore/shaders/Compositor.slang`; not linked into or redistributed with the runtime binaries.
+- **Platform and toolchain components** · Vulkan SDK headers and shader tools (`glslangValidator`, `spirv-opt`, `spirv-val`, Apache-2.0 / MIT per SDK component), Swift Windows runtime and Foundation (Apache-2.0 with Runtime Library Exception), and Microsoft Visual C++ Redistributable DLLs (Microsoft Software License Terms). Standalone bundles created by `windows/package.py` include the required runtime DLLs and notices.
+
+### Verifying the Windows accompanying texts
+
+The files below use LF line endings and preserve the upstream license texts from the pinned releases.
+
+| Accompanying file | Upstream location | SHA-256 |
+| --- | --- | --- |
+| [sdl3-Zlib.txt](notices/sdl3-Zlib.txt) | SDL 3.4.22 `LICENSE.txt` | `1c040b8271b37e5076359f8fd54240e371114112924d2df81ef87c7d6a1dfdfd` |
+| [brotli-MIT.txt](notices/brotli-MIT.txt) | Brotli 1.2.0 `LICENSE` | `3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94` |
+| [lzfse-BSD-3-Clause.txt](notices/lzfse-BSD-3-Clause.txt) | LZFSE 1.0 `LICENSE` | `2a20082c2219edbbdb2e862a0566ba4f762a564ade7c04b09250ae4464bc4b32` |
+| [zlib-Zlib.txt](notices/zlib-Zlib.txt) | zlib 1.3.1 `LICENSE` | `845efc77857d485d91fb3e0b884aaa929368c717ae8186b66fe1ed2495753243` |
+| [slang-Apache-2.0.txt](notices/slang-Apache-2.0.txt) | Slang `LICENSE` (LF) | `b738d98b7725414b534c119ac66126876b8cbd40aa8ae48210db190714b81670` |

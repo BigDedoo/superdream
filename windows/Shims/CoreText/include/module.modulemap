@@ -1,0 +1,4 @@
+module CTNative {
+  header "CTNative.h"
+  export *
+}

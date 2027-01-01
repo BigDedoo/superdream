@@ -1,0 +1,4 @@
+module CompressionNative {
+  header "compression.h"
+  export *
+}

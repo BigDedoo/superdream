@@ -1,0 +1,3 @@
+windowscodecs
+ole32
+user32

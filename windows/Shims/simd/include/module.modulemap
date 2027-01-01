@@ -1,0 +1,4 @@
+module SimdNative {
+  header "SimdNative.h"
+  export *
+}

@@ -1,0 +1,4 @@
+module CartridgeNative {
+  header "CartridgeNative.h"
+  export *
+}

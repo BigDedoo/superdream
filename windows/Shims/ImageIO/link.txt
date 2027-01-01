@@ -1,0 +1,5 @@
+windowscodecs
+ole32
+oleaut32
+propsys
+uuid

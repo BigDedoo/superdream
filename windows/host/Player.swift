@@ -1,0 +1,272 @@
+// The running title: window, clock, input and the few keys that belong to the host.
+import CartridgeUI
+import Emerald
+import Foundation
+import HostNative
+import Metal
+import QuartzCore
+import UIKit
+
+@MainActor final class Player {
+  enum Next { case quit, open(String) }
+
+  private(set) var settings: Settings
+  private let options: Options
+  private let game: Cartridge
+  private let controller: UIViewController & GameSession
+  private let stage: HostWindow
+  private var next: Next?
+  private var focused = true, shown = true, resigned = false, menu = false, automatic: Bool
+  private var turboToggle = false
+  private var realLast = 0.0, virtualClock = 0.0
+  private var scale = 1.0
+  private var size = (width: Int32(0), height: Int32(0))
+  private static weak var current: Player?
+
+  init(_ game: Cartridge, content: URL, options: Options, settings: Settings) throws {
+    (self.game, self.options, self.settings) = (game, options, settings)
+    automatic = options.frames > 0
+    var width = Int32(options.width), height = Int32(options.height)
+    if width == 0, let w = settings.window, w.count == 2, !automatic { (width, height) = (Int32(w[0]), Int32(w[1])) }
+    if width == 0 { automatic ? (width, height) = (1280, 720) : hostPreferredSize(&width, &height, 16 / 9) }
+    guard hostOpen("superdream", width, height, settings.fullscreen && !automatic, automatic && !options.windowed) else {
+      throw Problem("The window could not be opened.")
+    }
+    var w: Int32 = 0, h: Int32 = 0
+    hostSize(&w, &h)
+    size = (w, h)
+    guard let handle = hostHandle(), metalAttachWindow(hinstance: hostInstance(), hwnd: handle, width: Int(size.width), height: Int(size.height)) else {
+      hostClose()
+      throw Problem("The 3D graphics need a graphics card with a current Vulkan 1.3 driver.")
+    }
+    if automatic, !options.windowed {
+      _caMediaTimeOverride = 1000
+      HostInput.silent = true
+    }
+    if let keys = options.keys {
+      var tape = Tape()
+      guard tapeLoad(&tape, keys) else { throw Problem("Cannot read the tape \(keys)") }
+      HostInput.script = { frame in withUnsafePointer(to: &tape) { t in tapeKeys(t, Int32(frame)) } }
+    }
+    scale = options.scale > 0 ? options.scale : Self.scale(for: size.height)
+    var shelf: (() -> Void)?
+    controller = EmeraldPackage.makeController(for: game, content: content) { shelf?() }
+    stage = HostWindow(
+      rootViewController: controller, size: CGSize(width: Double(size.width) / scale, height: Double(size.height) / scale), scale: scale)
+    stage.presents = !automatic || options.windowed
+    shelf = { [weak self] in self?.menu = true }
+  }
+
+  /// The title lays its interface out in points for a hand-held screen. About 480 points of height suit a monitor.
+  private static func scale(for height: Int32) -> Double { max(1, (Double(height) / 480 * 4).rounded() / 4) }
+
+  // MARK: Loop
+
+  func run() throws -> Next {
+    Self.current = self
+    hostWhileResizing { MainActor.assumeIsolated { Player.current?.step() } }
+    defer {
+      hostWhileResizing(nil)
+      metalWaitUntilIdle()
+      metalDetachWindow()
+      hostClose()
+    }
+    if options.original { (controller as? HostGame)?.hostFlip() }
+    if automatic { try rehearse() } else { while next == nil { turn() } }
+    if !automatic {
+      var w: Int32 = 0, h: Int32 = 0
+      hostSize(&w, &h)
+      if !hostFullscreen(), w > 0 { settings.window = [Int(w), Int(h)] }
+      HostInput.release()
+    }
+    do { try controller.endSession() } catch {
+      if automatic { throw error }
+      // The battery save is already on disk. Only the exact place is lost.
+      _ = ask("Your exact place could not be stored", "Progress that you saved inside the game is safe.\n\n\(error.localizedDescription)", icon: .warning, ["Close"])
+    }
+    return next ?? .quit
+  }
+
+  private func turn() {
+    var event = HostEvent()
+    while hostPoll(&event) { handle(event) }
+    readDevices()
+    if menu { menu = false; showMenu() }
+    if shown && !resigned { step() } else {
+      drain()
+      hostWait(50)
+    }
+  }
+
+  /// Main queue, main actor and timers.
+  private func drain() { _ = RunLoop.main.run(mode: .default, before: Date()) }
+
+  private func step() {
+    fit()
+    // The window may have moved to another display. Automated runs draw each cartridge frame once.
+    stage.maximumFramesPerSecond = automatic && !options.windowed ? 60 : Int(hostRefresh().rounded())
+    drain()
+    if !automatic {
+      let now = hostTime()
+      if realLast == 0 {
+        realLast = now
+        virtualClock = CACurrentMediaTime()
+      } else {
+        let dt = max(0, min(now - realLast, 0.1))
+        realLast = now
+        let turbo = focused && (hostTurbo() || turboToggle)
+        virtualClock += dt * (turbo ? 4.0 : 1.0)
+      }
+      _caMediaTimeOverride = virtualClock
+      stage.frame(time: virtualClock)
+    } else {
+      stage.frame(time: CACurrentMediaTime())
+    }
+  }
+
+  private func fit() {
+    var w: Int32 = 0, h: Int32 = 0
+    hostSize(&w, &h)
+    guard w > 0, h > 0, w != size.width || h != size.height else { return }
+    size = (w, h)
+    if options.scale == 0 { scale = Self.scale(for: h) }
+    metalResizeWindow(width: Int(w), height: Int(h))
+    stage.resize(CGSize(width: Double(w) / scale, height: Double(h) / scale), scale: scale)
+  }
+
+  private func readDevices() {
+    guard HostInput.script == nil else { return }
+    guard focused else { return HostInput.release() }
+    var x: Float = 0, y: Float = 0
+    let keys = hostKeys(settings.letters, &x, &y)
+    HostInput.set(keys, stick: SIMD2(x, y))
+  }
+
+  // MARK: Events
+
+  private func handle(_ e: HostEvent) {
+    switch Int(e.kind) {
+    case HostQuit: next = .quit
+    case HostFocus: focused = e.code != 0; activity()
+    case HostShown: shown = e.code != 0; activity()
+    case HostPointer:
+      let phases: [UITouch.Phase] = [.began, .moved, .ended, .cancelled]
+      stage.touch(id: Int(e.pointer), phase: phases[Int(e.code)], at: CGPoint(x: Double(e.x) / scale, y: Double(e.y) / scale))
+    case HostWheel:
+      let at = CGPoint(x: Double(e.x) / scale, y: Double(e.y) / scale)
+      if e.modifiers & 2 != 0 { stage.zoom(at: at, by: exp(Double(e.down) / 400)) } else {
+        stage.scroll(at: at, by: CGPoint(x: Double(e.across) / scale, y: Double(e.down) / scale))
+      }
+    case HostDrop: if let path = e.path { open(String(cString: path)) }
+    case HostPadGone: menu = true
+    case HostKey: key(e.code, shift: e.modifiers & 1 != 0, control: e.modifiers & 2 != 0, alt: e.modifiers & 4 != 0)
+    default: break
+    }
+  }
+
+  /// The title saves its place, silences its sound and stops its clock through the same notifications as on iOS.
+  private func activity() {
+    let rest = !shown || !focused && settings.pauseUnfocused
+    guard rest != resigned else { return }
+    resigned = rest
+    if rest { stage.cancelTouches() }
+    NotificationCenter.default.post(
+      name: rest ? UIApplication.willResignActiveNotification : UIApplication.didBecomeActiveNotification, object: nil)
+  }
+
+  private func key(_ code: Int32, shift: Bool, control: Bool, alt: Bool) {
+    enum Code { static let f1: Int32 = 0x4000_003a, enter: Int32 = 13, escape: Int32 = 27, o: Int32 = 111 }
+    switch code {
+    case Code.f1: (controller as? HostGame)?.hostFlip()
+    case Code.f1 + 1: settings.letters.toggle()
+    case Code.f1 + 2: turboToggle.toggle()
+    case Code.f1 + 7: settings.pauseUnfocused.toggle(); activity()
+    case Code.f1 + 10: fullscreen(!hostFullscreen())
+    case Code.f1 + 11: picture()
+    case Code.enter where alt: fullscreen(!hostFullscreen())
+    case Code.enter: stage.confirm()
+    case Code.escape: if stage.cancel() { break } else if hostFullscreen() { fullscreen(false) } else { menu = true }
+    case Code.o where control: menu = false; chooseGame()
+    default: break
+    }
+  }
+
+  private func fullscreen(_ on: Bool) {
+    hostSetFullscreen(on)
+    settings.fullscreen = on
+  }
+
+  private func open(_ path: String) { next = .open(path) }
+
+  private func paused(_ body: () -> Void) {
+    HostInput.release()
+    (controller as? HostGame)?.hostPause()
+    body()
+    if next == nil { controller.resume() }
+    hostRaise()
+  }
+  private func chooseGame() {
+    paused { if let path = pick(from: game.url.deletingLastPathComponent().path) { open(path) } }
+  }
+
+  private func showMenu() {
+    paused {
+      let keys = """
+        Arrows or WASD walk. X is A, Z is B, Q and E are L and R, Enter is Start, Backspace is Select.
+        Tab (hold) or F3 (toggle) for 4x fast forward. F1 original or 3D picture, F11 full screen, F12 screenshot, F2 uses A and S as L and R, F8 keeps running in the background.
+        """
+      switch ask("Paused", keys, ["Continue", "Open another game…", "Quit"]) {
+      case 1: if let path = pick(from: game.url.deletingLastPathComponent().path) { open(path) }
+      case 2: next = .quit
+      default: break
+      }
+    }
+  }
+
+  private func picture() {
+    let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day, .hour, .minute, .second, .nanosecond], from: Date())
+    let name = String(format: "%04d-%02d-%02d %02d-%02d-%02d-%03d.png", c.year!, c.month!, c.day!, c.hour!, c.minute!, c.second!, c.nanosecond! / 1_000_000)
+    let folder = Library.directory.appendingPathComponent("Screenshots")
+    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    _ = save(folder.appendingPathComponent(name).path)
+  }
+  @discardableResult private func save(_ path: String) -> Bool {
+    guard let texture = stage.texture else { return false }
+    return metalSavePNG(texture, to: path)
+  }
+
+  // MARK: Automated runs
+
+  private func rehearse() throws {
+    let begin = Date()
+    var media = CACurrentMediaTime(), last = HostInput.ticks, moved = Date(), worst = 0.0, pictures = 0
+    while HostInput.ticks < options.frames {
+      let start = Date()
+      var event = HostEvent()
+      while hostPoll(&event) { if Int(event.kind) == HostQuit { throw Problem("Closed after \(HostInput.ticks) frames") } }
+      if !options.windowed {
+        media += 1 / 60
+        _caMediaTimeOverride = media
+      }
+      step()
+      pictures += 1
+      if HostInput.ticks != last {
+        last = HostInput.ticks
+        moved = Date()
+        if options.every > 0, last % options.every == 0, let path = options.screenshot {
+          save(path.replacingOccurrences(of: ".png", with: String(format: "-%05d.png", last)))
+        }
+      } else {
+        // Scenes load on other threads in real time. Give them the processor instead of racing the clock ahead.
+        if !options.windowed { Thread.sleep(forTimeInterval: 0.004) }
+        if Date().timeIntervalSince(moved) > 90 { save(options.screenshot ?? "stuck.png"); throw Problem("No progress after frame \(last)") }
+      }
+      let spent = Date().timeIntervalSince(start)
+      if last > 60 { worst = max(worst, spent) }
+    }
+    if let path = options.screenshot, !save(path) { throw Problem("Cannot write \(path)") }
+    let seconds = Date().timeIntervalSince(begin)
+    print(String(format: "frames %d in %.2f s (%.2f Hz), %d pictures (%.1f per second), longest %.1f ms, %dx%d at scale %.2f",
+      last, seconds, Double(last) / seconds, pictures, Double(pictures) / seconds, worst * 1000, size.width, size.height, scale))
+  }
+}

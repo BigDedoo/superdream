@@ -1,0 +1,11 @@
+{"functions": {
+  "ca_vertex": {"stage": "vertex", "spv": "ca_vertex.spv", "buffers": [0], "textures": [], "samplers": [], "constants": []},
+  "ca_fragment": {"stage": "fragment", "spv": "ca_fragment.spv", "buffers": [0, 1],
+    "textures": [
+      {"index": 0, "binding": 32, "kind": "sampled", "dim": "2d", "sample": "float"},
+      {"index": 1, "binding": 33, "kind": "sampled", "dim": "2d", "sample": "float"}],
+    "samplers": [
+      {"binding": 96, "index": null, "min": "linear", "mag": "linear", "mip": "none", "address": "clamp_to_edge", "compare": null, "maxAnisotropy": 1, "normalized": true},
+      {"binding": 97, "index": null, "min": "nearest", "mag": "nearest", "mip": "none", "address": "clamp_to_edge", "compare": null, "maxAnisotropy": 1, "normalized": true}],
+    "constants": []}
+}}

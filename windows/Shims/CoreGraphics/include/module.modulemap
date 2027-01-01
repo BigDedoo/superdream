@@ -1,0 +1,4 @@
+module CGNative {
+  header "CGNative.h"
+  export *
+}

@@ -1,0 +1,6 @@
+simd
+CoreGraphics
+ImageIO
+CoreText
+Metal
+QuartzCore

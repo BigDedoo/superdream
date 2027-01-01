@@ -1,0 +1,4 @@
+module DarwinNative {
+  header "DarwinNative.h"
+  export *
+}
