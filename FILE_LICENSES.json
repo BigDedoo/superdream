@@ -164,7 +164,7 @@
     },
     "ios/Console/DISTRIBUTION.md": {
       "license": "MIT",
-      "sha256": "1329912b9849799bef8247306bfc642f587c4cdc3f799bcbd50f25865c179fb4",
+      "sha256": "b9444a129d485e674d95611948fe551f61cda021f49fdc450fabfbad91621920",
       "source": "ios/Console/DISTRIBUTION.md"
     },
     "ios/Console/Empty.swift": {
@@ -1084,7 +1084,7 @@
     },
     "ios/Console/build.py": {
       "license": "MIT",
-      "sha256": "13cd3d319df38c424d3d264a49f8816b00a95b57fbaae0692f32aa701036ef98",
+      "sha256": "66a106a268c19fa9f931622579e93170190b77179fbbde5262f36ef918d3f054",
       "source": "ios/Console/build.py"
     },
     "ios/Import/GLB/DracoBridge.cpp": {
