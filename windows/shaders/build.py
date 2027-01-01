@@ -1,4 +1,4 @@
-"""Compiles every Metal shader of the game to SPIR-V for the Windows port.
+"""Compiles every Metal shader of the game to SPIR-V, on Windows or Linux.
 
   python windows/shaders/build.py [-j 4] [--only NAME ...] [--force] [--no-opt] [--out DIR]
 
@@ -7,7 +7,8 @@
 
 Nothing is converted by hand: membership comes from ios/Packages/Emerald/Sources.txt and ios/Rendering/Meadow, and
 Metal source that Swift files pass to makeLibrary(source:) is found and compiled as well. Errors carry the original
-file and line. Intermediate GLSL is kept in .local/windows/shaders-work/glsl. Compiled shaders are cached by the hash of their GLSL.
+file and line. Intermediate GLSL is kept in .local/windows/shaders-work/glsl. Compiled shaders are cached by the hash of their GLSL
+and the versions of the tools. Elsewhere than on Windows, .local/windows is .local/linux and so on. SD_LOCAL overrides it.
 
 shaders.json extends the contract in windows/INTEGRATION.md. Besides what is described there, a function may have
   constants[].definedId   specialization id of a bool to set when the constant was supplied
@@ -18,13 +19,15 @@ shaders.json extends the contract in windows/INTEGRATION.md. Besides what is des
 and "libraries" holds runtime-compiled sources: {fnv1a64 of the UTF-8 source, 16 hex digits: {"functions": {...}}}.
 See msl/link.py for the push constant layout of kernels.
 """
-import argparse, hashlib, json, os, pathlib, re, shutil, subprocess, sys, time
+import argparse, functools, hashlib, json, os, pathlib, re, shutil, subprocess, sys, time
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 IOS = REPO / "ios"
-LOCAL = pathlib.Path(os.environ.get("SD_LOCAL", REPO / ".local/windows")).resolve()
+WINDOWS = sys.platform == "win32"
+EXE = ".exe" if WINDOWS else ""
+LOCAL = pathlib.Path(os.environ.get("SD_LOCAL", REPO / ".local" / ("windows" if WINDOWS else sys.platform))).resolve()
 WORK = LOCAL / "shaders-work"
 DEFAULT_OUT = pathlib.Path(os.environ.get("SD_SHADERS", LOCAL / "shaders"))
 # What Xcode defines for iOS 18 with the default language version (Metal 3.2)
@@ -36,34 +39,39 @@ from msl.types import CompileError      # noqa: E402
 from msl.values import evaluate         # noqa: E402
 
 
+@functools.cache
 def vulkan_bin():
+    """The folder of glslangValidator, spirv-opt and spirv-val. The SDK calls it Bin on Windows and bin elsewhere."""
+    def inside(sdk):
+        return next((d for d in (pathlib.Path(sdk) / "Bin", pathlib.Path(sdk) / "bin") if (d / f"glslangValidator{EXE}").is_file()), None)
     for candidate in (os.environ.get("VULKAN_SDK"), LOCAL / "vulkan"):
-        if candidate and (pathlib.Path(candidate) / "Bin/glslangValidator.exe").is_file():
-            return pathlib.Path(candidate) / "Bin"
+        if candidate and (found := inside(candidate)):
+            return found
     env_cmd = LOCAL / "env.cmd"
     if env_cmd.is_file():
         m = re.search(r'^set "VULKAN_SDK=(.+)"$', env_cmd.read_text("utf-8", errors="replace"), re.M)
-        if m and (pathlib.Path(m[1]) / "Bin/glslangValidator.exe").is_file():
-            return pathlib.Path(m[1]) / "Bin"
+        if m and (found := inside(m[1])):
+            return found
     found = shutil.which("glslangValidator")
     if found:
         return pathlib.Path(found).parent
-    sys.exit("Vulkan SDK shader tools not found. Run: python windows/setup.py")
+    sys.exit("glslangValidator was not found. " + ("Run: python windows/setup.py" if WINDOWS else "Install the Vulkan SDK and set VULKAN_SDK"))
 
 
 def slangc_exe():
-    local = LOCAL / "slang/bin/slangc.exe"
+    local = LOCAL / f"slang/bin/slangc{EXE}"
     if local.is_file():
         return local
     found = shutil.which("slangc")
     if found:
         return pathlib.Path(found)
-    sys.exit("slangc.exe not found. Run: python windows/setup.py")
+    sys.exit("slangc was not found" + (". Run: python windows/setup.py" if WINDOWS else ""))
 
 
 def clang():
     swift_root = pathlib.Path(os.environ.get("SWIFT_HOME", pathlib.Path.home() / "AppData/Local/Programs/Swift"))
-    found = shutil.which("clang") or next(iter(sorted((swift_root / "Toolchains").glob("*/usr/bin/clang.exe"), reverse=True)), None)
+    bundled = (swift_root / "Toolchains").glob("*/usr/bin/clang.exe") if WINDOWS else swift_root.glob("usr/bin/clang")
+    found = shutil.which("clang") or next(iter(sorted(bundled, reverse=True)), None)
     if not found: sys.exit("clang was not found; install the Swift toolchain")
     return str(found)
 
@@ -127,8 +135,14 @@ def load(units):
 
 
 def tool(name, *args):
-    p = subprocess.run([str(vulkan_bin() / f"{name}.exe"), *map(str, args)], capture_output=True, text=True, errors="replace")
+    p = subprocess.run([str(vulkan_bin() / f"{name}{EXE}"), *map(str, args)], capture_output=True, text=True, errors="replace")
     return p.returncode, (p.stdout + p.stderr).strip()
+
+
+@functools.cache
+def tool_versions():
+    """Part of every cache key: another compiler may translate the same GLSL differently."""
+    return "".join(tool(name, "--version")[1] for name in ("glslangValidator", "spirv-opt", "spirv-val"))
 
 
 def compile_entry(job):
@@ -152,7 +166,7 @@ def finish(f, name, text, info, optimize, out):
     info["spv"] = name + ".spv"
     suffix = {"vertex": "vert", "fragment": "frag", "kernel": "comp"}[f.stage]
     glsl, spv = WORK / "glsl" / f"{name}.{suffix}", pathlib.Path(out) / f"{name}.spv"
-    key = hashlib.sha256((PIPELINE + str(optimize) + text).encode()).hexdigest()
+    key = hashlib.sha256((PIPELINE + tool_versions() + str(optimize) + text).encode()).hexdigest()
     cached = WORK / "cache" / f"{key}.spv"
     if cached.exists():
         if not spv.exists() or spv.read_bytes() != cached.read_bytes(): shutil.copyfile(cached, spv)
@@ -212,7 +226,7 @@ def main():
         compositor_dir = REPO / "windows/Shims/QuartzCore/shaders"
         compositor_src = [compositor_dir / n for n in ("Compositor.slang", "Compositor.json") if (compositor_dir / n).exists()]
         tools = b"".join(p.read_bytes() for p in sorted([HERE / "build.py", *HERE.glob("msl/*.py"), *compositor_src]))
-        stamp = hashlib.sha256(tools + repr((units, [i[1:] for i in inline], o.only, o.no_opt)).encode()).hexdigest()
+        stamp = hashlib.sha256(tools + tool_versions().encode() + repr((units, [i[1:] for i in inline], o.only, o.no_opt)).encode()).hexdigest()
         record = o.out / "shaders.json"
         if record.exists() and not o.force and not o.only:
             old = json.loads(record.read_text("utf-8"))

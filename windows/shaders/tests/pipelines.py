@@ -10,9 +10,7 @@ import json, os, pathlib, re, sys
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent)]
 import build                    # noqa: E402
-from gpu import Gpu, vk         # noqa: E402
-
-os.environ["VK_LAYER_PATH"] = str(build.vulkan_bin())
+from gpu import Gpu, use_layers, vk         # noqa: E402
 
 
 # Pairs whose names Swift puts together from pieces or passes far apart. Nothing in Swift uses meadowShadow.
@@ -90,6 +88,7 @@ def main():
     folder = build.DEFAULT_OUT
     meta = json.loads((folder / "shaders.json").read_text())
     libraries = [("game", meta["functions"])] + [(k, v.get("functions", v)) for k, v in meta["libraries"].items()]
+    use_layers(build.vulkan_bin())
     gpu = Gpu(True)
     done = failed = shaders = 0
     for title, functions in libraries:

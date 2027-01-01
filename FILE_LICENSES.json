@@ -6499,7 +6499,7 @@
     },
     "windows/shaders/build.py": {
       "license": "MIT",
-      "sha256": "17c46a763b0bae6714263f9ab620a6b70df32ab087140a215159264e8449ca45",
+      "sha256": "6adb3f9f59c35b5ba86cb616cf18fdcfb9610bb48c8a8bea633dc36ad3f004df",
       "source": "windows/shaders/build.py"
     },
     "windows/shaders/include/metal_atomic": {
@@ -6629,22 +6629,22 @@
     },
     "windows/shaders/tests/cpu_stdlib.py": {
       "license": "MIT",
-      "sha256": "15a1839bff8c37b0524923aca446c089d15677ab3e27e9c5aa24aae679dfba4b",
+      "sha256": "3fa9a7a5eea66efadebefb69a8fa91f310d34cd1b891d91941d7540378951c4c",
       "source": "windows/shaders/tests/cpu_stdlib.py"
     },
     "windows/shaders/tests/gpu.py": {
       "license": "MIT",
-      "sha256": "7954af320188cc842e490e0dc2ffa620d4f431ea33dca30ee9e6dd98b420abad",
+      "sha256": "37e2b7e457a00a8157f3cff16040f2d26c8cb69ffb472d9c049edcb50dccec71",
       "source": "windows/shaders/tests/gpu.py"
     },
     "windows/shaders/tests/pipelines.py": {
       "license": "MIT",
-      "sha256": "78ff0e147def754e16844f9610fdf0013d74e2c2c6ef26eb351ec5e790cff300",
+      "sha256": "ddd6057d81fad194aaaf1b2cba33477b1a4111f44781ad33b47d7a12e37cdb45",
       "source": "windows/shaders/tests/pipelines.py"
     },
     "windows/shaders/tests/run.py": {
       "license": "MIT",
-      "sha256": "22bf6b841bec497762599540da0b388408b7aaecb512d28f10f58a5d6568c9d0",
+      "sha256": "7210b9155754e282c49980377d6950894859a617e685007f93128cc1d0cd6732",
       "source": "windows/shaders/tests/run.py"
     },
     "windows/transform.py": {
