@@ -5486,6 +5486,66 @@
       "license": "MIT",
       "sha256": "47743229adf0eb8939f0b048d16d406d26aee9a7ffb30cab8c64f849aa6ecf01",
       "source": "tools/licensing/check_source.py"
+    },
+    "windows/README.md": {
+      "license": "MIT",
+      "sha256": "5323e8dbc176f521d17482b7c89141d023aae52c0fc5b5f2350cbdd05527498a",
+      "source": "windows/README.md"
+    },
+    "windows/host/classic/classic.c": {
+      "license": "MIT",
+      "sha256": "862580af4f33fa0cd4f8da7799851d3b96e767dc049eac059cf7fcec8d6213a0",
+      "source": "windows/host/classic/classic.c"
+    },
+    "windows/host/classic/core.c": {
+      "license": "MIT",
+      "sha256": "879826a2f121d55910485a5f7771ddf537f40932a22b862e06d15c5d769f8d4a",
+      "source": "windows/host/classic/core.c"
+    },
+    "windows/host/classic/core.h": {
+      "license": "MIT",
+      "sha256": "c57dacad76d0bb3e2320cb14d5a6a8101ac853737215b22382482e1279185fd3",
+      "source": "windows/host/classic/core.h"
+    },
+    "windows/host/classic/files.c": {
+      "license": "MIT",
+      "sha256": "ea35da198706a9f83c049f9140c4dcef98881179fd52f97d78f666dba1262bd3",
+      "source": "windows/host/classic/files.c"
+    },
+    "windows/host/classic/files.h": {
+      "license": "MIT",
+      "sha256": "77d2db89b7e1d33b99e9714d4c9f7d940d58c8ea41b65bc226e525cfa92b9bc3",
+      "source": "windows/host/classic/files.h"
+    },
+    "windows/host/classic/tape.c": {
+      "license": "MIT",
+      "sha256": "498baa5d1345481c9b0f8539869060a0082b9a91dfa2c15fbd41d698af216e23",
+      "source": "windows/host/classic/tape.c"
+    },
+    "windows/host/classic/tape.h": {
+      "license": "MIT",
+      "sha256": "12fabaf56ad249519ec0a2e101a0b64b4aa9be7c160e8536cda4cbff096d4909",
+      "source": "windows/host/classic/tape.h"
+    },
+    "windows/host/tests/battery.s": {
+      "license": "MIT",
+      "sha256": "6dd0413db822666c1c7487b13e890cd43c59404add9927a5f0f88d6d6a073d71",
+      "source": "windows/host/tests/battery.s"
+    },
+    "windows/host/tests/check.py": {
+      "license": "MIT",
+      "sha256": "1810dc42ec465a51b6f3028c5eb362859388ac813f999c2ec1173f648af833ee",
+      "source": "windows/host/tests/check.py"
+    },
+    "windows/host/tests/live.py": {
+      "license": "MIT",
+      "sha256": "51d02889b7ed8e3e92754b3be8a76999eae4304cfeeea85eb96d255d63ce828b",
+      "source": "windows/host/tests/live.py"
+    },
+    "windows/setup.py": {
+      "license": "MIT",
+      "sha256": "24b698325993736c34ae587c041ee6d99d12c5de055268673fdb486ef28cd5eb",
+      "source": "windows/setup.py"
     }
   },
   "inventory": {
