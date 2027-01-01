@@ -55,6 +55,32 @@ enum Probe: Region.Unpacking {
   static func keep(_ file: URL, _ pages: UnsafeRawPointer, _ bytes: Int) -> Bool { false }
 }
 
+// A leading stick can hit the wall six ticks before the cartridge
+// finishes the last tile. Keep moving until the handoff in either direction.
+for frames: Float in [8, 16] {
+  for sign: Float in [-1, 1] {
+    let edge: Float = sign < 0 ? 0 : 19
+    var x = edge + sign * 0.19
+    let step = sign / frames
+    for tick in (0...6).reversed() {
+      let actor = edge - Float(tick) * step
+      let movement = Walk.edgeStep(step, x, actor, 20, frames, false)
+      let next = x + movement
+      precondition((next - x) * sign > 0 && abs(movement) <= abs(step))
+      precondition((next - edge) * sign < 0.5 - FieldScale.radius)
+      x = next
+    }
+    precondition(Walk.edgeStep(-step, x, edge, 20, frames, false) == -step)
+    precondition(Walk.edgeStep(step, 10, 10, 20, frames, false) == step)
+    x = edge
+    for _ in 0..<8 {
+      let movement = Walk.edgeStep(step, x, edge, 20, frames, true)
+      precondition(movement * sign > 0)
+      x += movement
+    }
+    precondition((x - edge) * sign < 0.5 - FieldScale.radius)
+  }
+}
 for (key, step, edge) in [(32, V2(-0.1, 0), V2(0, 5)), (16, V2(0.1, 0), V2(19, 5)),
                           (64, V2(0, -0.1), V2(5, 0)), (128, V2(0, 0.1), V2(5, 19))] {
   var walk = Walk(walking: Int32(key), position: edge, requestedStep: step)
@@ -173,11 +199,13 @@ TestRenderer().test()
         presentation = session[session.index("enum Presentation {"):session.index("protocol GameProfile")]
         profile = (SOURCE / "EmeraldProfile.swift").read_text()
         exit_step = profile[profile.index("  mutating func finishExit"):profile.index("  mutating func command(_ a:")]
-        walk = """
+        scale = profile[profile.index("private enum FieldScale"):profile.index("struct Pose {")]
+        edge_step = profile[profile.index("  static func edgeStep"):profile.index("  mutating func stride(_ d:")]
+        walk = scale + """
 struct Walk {
   let width = 20, height = 20, walking: Int32
   var position: V2, requestedStep: V2
-""" + exit_step + "}\n"
+""" + edge_step + exit_step + "}\n"
         sources = "".join((SOURCE / name).read_text() for name in ("Region.swift", "Horizon.swift"))
         program = sources.replace("import Metal\n", "") + presentation + walk + BUFFERS + PROBE
         with tempfile.TemporaryDirectory() as tmp:

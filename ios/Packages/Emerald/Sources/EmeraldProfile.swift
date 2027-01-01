@@ -51,6 +51,7 @@ struct Follow {
   var width = 20, height = 20
   var indoor = false, walking: Int32 = 0
   private(set) var requestedStep = V2.zero
+  private var hasConnections = false
   // Only the connected edge is open during a handoff. The other three
   // boundaries, the neighboring people and all in-map collisions still apply.
   var entryFace: Int32?
@@ -60,6 +61,7 @@ struct Follow {
     width = map?.width ?? 20
     height = map?.height ?? 20
     indoor = map?.indoor ?? false
+    hasConnections = map?.links.isEmpty == false || map?.id == Region.town
     walking = 0
     cells = [UInt16](repeating: 0xc00, count: width * height)
     regionCells(&cells, Int32(cells.count))
@@ -123,6 +125,21 @@ struct Follow {
     face = abs(d.x) > abs(d.y) ? (d.x > 0 ? 4 : 3) : (d.y > 0 ? 1 : 2)
     stride(d, r, from: hero, sprint: running && pad.keys & 2 != 0)
   }
+  // After a turn the floating stick can be ahead of the cartridge by
+  // more than the remaining space at the boundary. Spread that space
+  // over the approach, leaving room for the handoff tick and any turn
+  // still in progress. Collision projection remains authoritative.
+  static func edgeStep(_ step: Float, _ position: Float, _ actor: Float, _ size: Int,
+                       _ frames: Float, _ turning: Bool) -> Float {
+    guard step != 0 else { return step }
+    let distance = step < 0 ? actor : Float(size - 1) - actor
+    guard distance >= 0, distance <= 3 else { return step }
+    let room = (step < 0 ? position : Float(size - 1) - position) + 0.5 - FieldScale.radius
+    guard room > 0 else { return step }
+    let ticks = max(2, distance * frames + 1, turning ? 4 : 0)
+    let limit = room / ticks
+    return step < 0 ? max(step, -limit) : min(step, limit)
+  }
   mutating func stride(_ d: V2, _ r: Float, from hero: FieldActor, sprint: Bool) {
     walking = directions[Int(face - 1)].1
     // The cartridge spends 16 frames per tile on foot and eight with shoes.
@@ -148,7 +165,14 @@ struct Follow {
       let brake = min(1, (gap - 0.64) / 0.8)
       delta -= axis * (max(0, simd_dot(delta, axis)) * brake)
     }
+    // Keep the full step for finishExit once the cartridge confirms it.
     requestedStep = delta
+    if hasConnections {
+      let frames: Float = hero.running ? 8 : 16
+      let turning = (33...36).contains(hero.action)
+      delta.x = Self.edgeStep(delta.x, position.x, hero.x, width, frames, turning)
+      delta.y = Self.edgeStep(delta.y, position.y, hero.z, height, frames, turning)
+    }
     let step = delta * 0.5
     position = project(project(position + step) + step)
     if let face = entryFace,

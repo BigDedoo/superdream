@@ -2194,7 +2194,7 @@
     },
     "ios/Packages/Emerald/Sources/EmeraldProfile.swift": {
       "license": "PolyForm-Noncommercial-1.0.0",
-      "sha256": "5591b9a1756ac64de4bd93e68f6b2f2e082f321e8b888caaa43c36d5c02b9e05",
+      "sha256": "254cbc3bb5e8727a9a739e128217580a8d023811008d9c1298bf13d6c1a67fb4",
       "source": "ios/Packages/Emerald/Sources/EmeraldProfile.swift"
     },
     "ios/Packages/Emerald/Sources/Encounter.swift": {
@@ -5424,7 +5424,7 @@
     },
     "ios/Tests/test_region_stream.py": {
       "license": "PolyForm-Noncommercial-1.0.0",
-      "sha256": "2121eb37ce38daf61fd32a6df34fde7c3af7ac23d92b55587d465e4476c5f397",
+      "sha256": "2c866a4e336eb5a3c81b6cf9e4d410200f85c9311347e54f3fd8bd28cf0fd518",
       "source": "ios/Tests/test_region_stream.py"
     },
     "ios/Tests/test_session.py": {
