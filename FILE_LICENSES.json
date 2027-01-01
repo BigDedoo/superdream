@@ -2189,7 +2189,7 @@
     },
     "ios/Packages/Emerald/Sources/EmeraldProfile.swift": {
       "license": "PolyForm-Noncommercial-1.0.0",
-      "sha256": "ccf65f81bc5d01227ddb183f21728406d37273d999b7038887a87ef4e844cdf0",
+      "sha256": "db53b53278dd5802c7d153aad83f6f7aced76c6f92f138f0eb46733b36c58ed2",
       "source": "ios/Packages/Emerald/Sources/EmeraldProfile.swift"
     },
     "ios/Packages/Emerald/Sources/Encounter.swift": {
