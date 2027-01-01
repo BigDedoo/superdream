@@ -1289,7 +1289,7 @@
     },
     "ios/Packages/Emerald/Sources/App.swift": {
       "license": "PolyForm-Noncommercial-1.0.0",
-      "sha256": "cec0e208501ce391206ed4622a458a6003b10f83edc1b9dcef733e11ed351507",
+      "sha256": "44398243c88e5cf392e0696b854663cd0637ef5d659c4b096a8c8077c7d336d3",
       "source": "ios/Packages/Emerald/Sources/App.swift"
     },
     "ios/Packages/Emerald/Sources/Apprentice.h": {
@@ -5421,6 +5421,11 @@
       "license": "MIT",
       "sha256": "f5f7a6543004c6ddcc2d11176c4a5772e0459e8a9767cc46eb8b83459e436d1f",
       "source": "ios/Tests/test_pack_download.py"
+    },
+    "ios/Tests/test_scene_recovery.py": {
+      "license": "PolyForm-Noncommercial-1.0.0",
+      "sha256": "c7bb1864aaa2a5545767275ad7d6b2abd0fc37b4ef8bd37e8b57514a1e6f036c",
+      "source": "ios/Tests/test_scene_recovery.py"
     },
     "ios/Tests/test_session.py": {
       "license": "MIT",
