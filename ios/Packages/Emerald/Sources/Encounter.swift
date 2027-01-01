@@ -512,13 +512,8 @@ final class Encounter {
       // The starter rescue bypasses Duel. Its controller still supplies a
       // move ID and attacker, but impact follows the observed HP change.
       var frame = BattleFrame()
-      if battleRead(&frame), frame.rescue {
-        let cue = StrikeCue(frame)
-        if let move = announcement.sample(cue) {
-          beat = BattleBeat(move: move, side: cue.side)
-          beat?.missed = frame.resultFlags & 1 != 0
-        }
-      } else if changed, let move = BattleBeat.announcement(text) {
+      let rescue = battleRead(&frame) && frame.rescue ? frame : nil
+      if let move = announcement.rescue(rescue, changedCaption: changed ? text : nil) {
         beat = move
       }
     }
@@ -893,5 +888,20 @@ final class Encounter {
     shot?.run(&result, ally: allySlot, foe: foeSlot)
     finish?.stage(&result, ally: allySlot)
     return result
+  }
+}
+
+extension MoveAnnouncement {
+  mutating func rescue(_ frame: BattleFrame?, changedCaption: String?) -> BattleBeat? {
+    // A missing ID can still have a readable caption. A repeated valid
+    // controller sample, on the other hand, must never restart the beat.
+    guard let frame, frame.move != 0 else {
+      return changedCaption.flatMap { BattleBeat.announcement($0) }
+    }
+    let cue = StrikeCue(frame)
+    guard let move = sample(cue) else { return nil }
+    var beat = BattleBeat(move: move, side: cue.side)
+    beat.missed = frame.resultFlags & 1 != 0
+    return beat
   }
 }

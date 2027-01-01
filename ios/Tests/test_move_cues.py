@@ -11,14 +11,38 @@ SOURCE = IOS / "Packages" / "Emerald" / "Sources"
 @unittest.skipUnless(SOURCE.exists(), "Emerald is absent from this edition")
 class MoveCueTests(unittest.TestCase):
     def test_announcements(self):
-        # Compile the real enum and cue reader without the renderer. The only
-        # stub is for the unrelated delayed-hit path (move ID zero).
-        beat = (SOURCE / "BattleBeat.swift").read_text().split("  let move: Move\n", 1)[0]
+        # Compile the enum, caption parser and cue reader without the renderer.
+        # Stub only the unrelated delayed-hit path.
+        source = (SOURCE / "BattleBeat.swift").read_text()
+        parser = source[source.index("static func announcement(_ text:"):].split("#endif", 1)[0]
+        encounter = (SOURCE / "Encounter.swift").read_text()
+        rescue = encounter[encounter.index("extension MoveAnnouncement {"):].split("\n}", 1)[0] + "\n}"
+        beat = source.split("  let move: Move\n", 1)[0]
         pace = (SOURCE / "MovePace.swift").read_text().split("struct StrikeClock {", 1)[0]
-        probe = beat + """
+        probe = beat + parser + """
+          let move: Move
+          let side: Float
+          var missed = false, printed = false
+          static func doomArrival(_ text: String) -> BattleBeat? { nil }
           static func doomBlink(_ f: BattleFrame) -> Bool { false }
         }
-        """ + pace + """
+        """ + pace + rescue + """
+        var rescueGate = MoveAnnouncement()
+        var rescueFrame = BattleFrame()
+        rescueFrame.rescue = true
+        let caption = "Wild Zigzagoon used TACKLE!"
+        let fallback = rescueGate.rescue(rescueFrame, changedCaption: caption)
+        precondition(fallback?.move == .tackle && fallback?.side == -1)
+        precondition(rescueGate.rescue(rescueFrame, changedCaption: nil) == nil)
+        precondition(rescueGate.rescue(rescueFrame, changedCaption: "Go!") == nil)
+        rescueFrame.move = 33
+        rescueFrame.attacker = 0
+        rescueFrame.printerOwner = 0
+        rescueFrame.battlers.0.stringID = 4
+        rescueFrame.printing = true
+        precondition(rescueGate.rescue(rescueFrame, changedCaption: nil)?.side == 1)
+        precondition(rescueGate.rescue(rescueFrame, changedCaption: caption) == nil)
+
         typealias Move = BattleBeat.Move
         let mapped = (1...354).compactMap { Move.cartridge(Int32($0)) }
         precondition(mapped.count == 354 && Set(mapped) == Set(Move.allCases))
