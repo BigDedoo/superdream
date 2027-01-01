@@ -373,6 +373,22 @@ final class RegionStream {
     return [Region.Link(id: route.id, x: 0, z: -Float(route.height))]
   }
 
+  // Measure from the closest playable tile on this side of a connection.
+  // A link's two offsets can both be nonzero, even for an east/west exit.
+  static func approach(_ map: Region, at point: V2) -> (link: Region.Link, distance: Float)? {
+    var nearest: (link: Region.Link, distance: Float)?
+    for link in map.links {
+      let size: V2
+      if link.id == Region.town { size = V2(20, 20) }
+      else if let other = catalog[link.id] { size = V2(Float(other.width), Float(other.height)) }
+      else { continue }
+      let local = point - V2(link.x, link.z)
+      let distance = max(0, -local.x - 1, -local.y - 1, local.x - size.x, local.y - size.y)
+      if distance < (nearest?.distance ?? .infinity) { nearest = (link, distance) }
+    }
+    return nearest
+  }
+
   private var expected: Int32?
   /// Return true once for a newly announced warp to a different map.
   @discardableResult

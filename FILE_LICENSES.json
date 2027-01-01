@@ -2479,7 +2479,7 @@
     },
     "ios/Packages/Emerald/Sources/Game.h": {
       "license": "PolyForm-Noncommercial-1.0.0",
-      "sha256": "9cad2b1f06772bb86951e30007760368fe94a86a36b06e40991164f33ea7305f",
+      "sha256": "2bbf015729cd1e7171d5be511ddc3e93ad6afce09437773f6ece1ce321915d1a",
       "source": "ios/Packages/Emerald/Sources/Game.h"
     },
     "ios/Packages/Emerald/Sources/GameCorner.c": {
@@ -2699,7 +2699,7 @@
     },
     "ios/Packages/Emerald/Sources/HumanCatalog.swift": {
       "license": "PolyForm-Noncommercial-1.0.0",
-      "sha256": "f8f57323071a3ecf9e6144b254f3799cbb10de045150df67dd3cc6671c705804",
+      "sha256": "51b84e910c052a7c6edfb1bee0cfb9da60284c341991aea39665c8b927f81791",
       "source": "ios/Packages/Emerald/Sources/HumanCatalog.swift"
     },
     "ios/Packages/Emerald/Sources/HuntailRig.swift": {
@@ -4324,12 +4324,12 @@
     },
     "ios/Packages/Emerald/Sources/Region.c": {
       "license": "PolyForm-Noncommercial-1.0.0",
-      "sha256": "0c1fbcae06ceebd7b08d814da83958ca74d549c81ad7756ededbd6df871bf314",
+      "sha256": "617058f8c89db1079ac98cfdc8cd8ee1ac71ed45ca371605f82a5b41dc291e82",
       "source": "ios/Packages/Emerald/Sources/Region.c"
     },
     "ios/Packages/Emerald/Sources/Region.swift": {
       "license": "PolyForm-Noncommercial-1.0.0",
-      "sha256": "37b220fe6dc10e6b617a272c7e2474b153f63fb32f390195a24c24e6401429bd",
+      "sha256": "51469cf142d312923269569c4c640054aab970beeb2ec0f734a8fc4f7962a095",
       "source": "ios/Packages/Emerald/Sources/Region.swift"
     },
     "ios/Packages/Emerald/Sources/RegirockRig.swift": {
@@ -4344,7 +4344,7 @@
     },
     "ios/Packages/Emerald/Sources/Renderer.swift": {
       "license": "PolyForm-Noncommercial-1.0.0",
-      "sha256": "e055b60e9fe3f6bcfa25de6dd1bae1d4eb4d10457275bc77d7fbe2b15f388c99",
+      "sha256": "f2429f364091b0df5c7acec2ebbf7930cb1f7b575fb67bfe2ea53b87cc135a2d",
       "source": "ios/Packages/Emerald/Sources/Renderer.swift"
     },
     "ios/Packages/Emerald/Sources/RescueRig.swift": {
@@ -5424,7 +5424,7 @@
     },
     "ios/Tests/test_region_stream.py": {
       "license": "PolyForm-Noncommercial-1.0.0",
-      "sha256": "5fb50b3a78cb5ed133864d92cd414f5dd0b0a5b4577ed2356f51732c43e3aead",
+      "sha256": "2121eb37ce38daf61fd32a6df34fde7c3af7ac23d92b55587d465e4476c5f397",
       "source": "ios/Tests/test_region_stream.py"
     },
     "ios/Tests/test_session.py": {

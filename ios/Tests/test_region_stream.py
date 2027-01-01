@@ -76,12 +76,19 @@ func visit(_ id: Int32, _ time: Double) {
   horizon.select(id, stream, before: before, device: device, time: time, quiet: false)
   precondition(stream.loaded.first?.map.id == id && stream.loaded.first?.offset == .zero)
 }
+// A side exit can also have a vertical offset. Both maps must place
+// the edge at zero, even while the player is between tile centers.
+let city = RegionStream.catalog[b]!, route = RegionStream.catalog[d]!
+precondition(RegionStream.approach(city, at: V2(19, 13))?.distance == 0)
+precondition(RegionStream.approach(city, at: V2(15, 13))?.distance == 4)
+precondition(RegionStream.approach(route, at: V2(-0.75, 8))?.distance == 0)
+precondition(RegionStream.approach(route, at: V2(3, 8))?.distance == 3)
 visit(a, 0)
 precondition(Probe.started.wait(timeout: .now() + 5) == .success)
 visit(b, 1)
 precondition(stream.loaded.contains { $0.map.id == c })
 precondition(!stream.loaded.contains { $0.map.id == d })
-precondition(horizon.parts.contains { $0.map.id == d && $0.map.light == true && $0.offset == V2(20, 0) })
+precondition(horizon.parts.contains { $0.map.id == d && $0.map.light == true && $0.offset == V2(20, 5) })
 // Reverse direction while the read is still blocked, then trim the cache.
 visit(a, 1.1)
 visit(b, 1.2)
@@ -90,16 +97,16 @@ visit(b, 1.3)
 Probe.release.signal()
 _ = stream.drainPrefetch()
 visit(b, 1.4)
-precondition(stream.loaded.filter { $0.map.id == d && $0.offset == V2(20, 0) }.count == 1)
+precondition(stream.loaded.filter { $0.map.id == d && $0.offset == V2(20, 5) }.count == 1)
 precondition(horizon.veil(d, 1.4) < 0)
 visit(b, 2.2)
 precondition(!horizon.parts.contains { $0.map.id == d } && horizon.veil(d, 2.2) == 0)
 visit(d, 3)
-precondition(stream.loaded.contains { $0.map.id == b && $0.offset == V2(-20, 0) })
+precondition(stream.loaded.contains { $0.map.id == b && $0.offset == V2(-20, -5) })
 
 let player = Pose(position: V2(10, 0)), camera = V2(10, 1)
 let frame = Presentation.town(camera, [255: player, 7: player])
-for shift in [V2(0, -60), V2(0, 20), V2(40, 0), V2(-20, 0)] {
+for shift in [V2(0, -60), V2(0, 20), V2(40, 0), V2(-20, -5)] {
   guard case let .town(point, poses)? = frame.crossing(from: a, origin: (a, shift)) else { fatalError() }
   precondition(point == camera - shift && poses[255]?.position == player.position - shift)
   precondition(poses.count == 1)
@@ -111,6 +118,56 @@ precondition(frame.crossing(from: a, origin: (b, .zero)) == nil)
 
 @unittest.skipUnless(SOURCE.exists(), "Emerald is absent from this edition")
 class RegionStreamTest(unittest.TestCase):
+    def test_field_models(self):
+        renderer = (SOURCE / "Renderer.swift").read_text()
+
+        def extract(first, after):
+            start = renderer.index(first)
+            return renderer[start:renderer.index(after, start)]
+
+        program = """
+import Foundation
+final class MTLDevice {}
+final class GPU { var queue: GPU { self }; let device = MTLDevice() }
+final class TownAssets {
+  static let started = DispatchSemaphore(value: 0), release = DispatchSemaphore(value: 0)
+  init() {}
+  init(_ device: MTLDevice, root: URL, lighting: TownAssets) throws {
+    precondition(!Thread.isMainThread, "NPC decompressed on the drawing thread")
+    Self.started.signal()
+    precondition(Self.release.wait(timeout: .now() + 5) == .success)
+  }
+}
+final class TestRenderer {
+  let gpu = GPU()
+""" + extract("  private var people =", "  private func keep(") + extract(
+            "  private final class PreparedModel", "  // The warp target"
+        ) + """
+  func test() {
+    let town = TownAssets(), url = URL(fileURLWithPath: "/synthetic")
+    let hint = PreparedModel(url, device: gpu.device, lighting: town)
+    edgePeople[url] = hint
+    precondition(TownAssets.started.wait(timeout: .now() + 5) == .success)
+    for _ in 0..<4 {
+      precondition(person(url, town: town, streaming: true) == nil)
+      precondition(edgePeople.isEmpty && pendingPeople[url] === hint)
+    }
+    TownAssets.release.signal()
+    precondition(hint.finished.wait(timeout: .now() + 5) == .success)
+    precondition(person(url, town: town, streaming: true) === hint.model && hint.model != nil)
+    precondition(pendingPeople.isEmpty)
+    let cold = url.appendingPathComponent("cold")
+    precondition(person(cold, town: town, streaming: true) == nil)
+    precondition(TownAssets.started.wait(timeout: .now() + 5) == .success)
+    TownAssets.release.signal()
+    precondition(pendingPeople[cold]!.finished.wait(timeout: .now() + 5) == .success)
+    precondition(person(cold, town: town, streaming: true) != nil)
+  }
+}
+TestRenderer().test()
+"""
+        subprocess.run(["swift", "-"], input=program, text=True, timeout=60, check=True)
+
     def test_crossing(self):
         session = (SOURCE / "Session.swift").read_text()
         presentation = session[session.index("enum Presentation {"):session.index("protocol GameProfile")]
@@ -129,9 +186,9 @@ struct Walk {
                 (root / folder).mkdir()
                 for n, exits in {
                     1: [(2, 0, -20)],
-                    2: [(1, 0, 20), (3, 0, -20), (4, 20, 0)],
+                    2: [(1, 0, 20), (3, 0, -20), (4, 20, 5)],
                     3: [(2, 0, 20)],
-                    4: [(2, -20, 0)],
+                    4: [(2, -20, -5)],
                 }.items():
                     data = dict(id=n * 256, name=str(n), width=20, height=20, bytes=32,
                                 indoor=False, actors={}, buildings=[], light=folder == "far",
