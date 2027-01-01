@@ -159,6 +159,35 @@ struct RegionChunk: Decodable {
   }
 }
 
+// The original public rooms draw a one-tile bed. Emerald blocks both the
+// head and foot (rows 4 and 5), including in the mirrored house. Restrict
+// this compatibility adjustment to the known meshes so replacement art
+// and future pack fixes pass through untouched.
+private enum BedroomBed {
+  static func fit(_ id: Int32, _ source: UnsafeMutableRawPointer, _ bytes: Int,
+                  makeCopy: () -> UnsafeMutableRawPointer?) {
+    let first: Int, expected: String
+    switch (id, bytes) {
+    case (0x0101, 1_437_192):
+      first = 1_066_440 + 6512 * 20
+      expected = "346d6be8221f0f5f2681d5a3443ae8b0776786f56cec05d537ea6fe54d1026ff"
+    case (0x0301, 1_528_368):
+      first = 1_472_904
+      expected = "d160e9bd261cf01865333acb61715e9cce803b9029d2ad6d18c6541e12a5ee94"
+    default: return
+    }
+    let data = Data(bytesNoCopy: source, count: bytes, deallocator: .none)
+    guard digest(data) == expected, let copy = makeCopy() else { return }
+    // Both chunks are centred at z=7 with 768 units per tile. The same
+    // 1626 vertices span [-1968, -1086]. Fit them to rows [3.5, 5.5].
+    for offset in stride(from: first + 4, to: first + 1626 * 20, by: 20) {
+      let z = Int(copy.load(fromByteOffset: offset, as: Int16.self))
+      let fitted = -2688 + ((z + 1968) * 1536 + 441) / 882
+      copy.storeBytes(of: Int16(fitted), toByteOffset: offset, as: Int16.self)
+    }
+  }
+}
+
 // Keep the compiler's exact file layout. Only the VM range handed to Metal
 // includes the zero-filled tail of the final page. All geometry is immutable.
 private final class RegionMapping: @unchecked Sendable {
@@ -224,10 +253,18 @@ private final class RegionMapping: @unchecked Sendable {
     }
   }
 
-  func buffer(_ device: MTLDevice) -> MTLBuffer? {
+  func buffer(_ device: MTLDevice, for map: Region) -> MTLBuffer? {
+    // The writer may be caching these same pages. Only edit a GPU copy.
+    var fitted: MTLBuffer?
+    BedroomBed.fit(map.key, base, bytes) {
+      fitted = device.makeBuffer(bytes: base, length: bytes, options: .storageModeShared)
+      return fitted?.contents()
+    }
+    if let fitted { return fitted }
+
     // Command buffers can outlive both the visible set and the stream.
     // Keep a single owner of munmap even if Metal declines the mapping.
-    device.makeBuffer(bytesNoCopy: base, length: length, options: .storageModeShared) {
+    return device.makeBuffer(bytesNoCopy: base, length: length, options: .storageModeShared) {
       [self] _, _ in withExtendedLifetime(self) {}
     } ?? device.makeBuffer(bytes: base, length: bytes, options: .storageModeShared)
   }
@@ -372,7 +409,7 @@ final class RegionStream {
     guard !kept.isEmpty else { return }
     func light(_ map: Region) -> MTLBuffer? {
       guard kept.contains(map.id), let mapping = RegionMapping(map), !mapping.unpacked else { return nil }
-      return mapping.buffer(device)
+      return mapping.buffer(device, for: map)
     }
     for i in loaded.indices {
       if let buffer = light(loaded[i].map) {
@@ -442,7 +479,7 @@ final class RegionStream {
         return Loaded(map: map, vertices: buffer, offset: offset)
       }
       guard let mapping = mapped[key] ?? RegionMapping(map),
-        let buffer = mapping.buffer(device)
+        let buffer = mapping.buffer(device, for: map)
       else { return nil }
       buffers[key] = buffer
       if mapped[key] == nil { prefetch.keep(map, mapping) }

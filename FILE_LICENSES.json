@@ -4324,7 +4324,7 @@
     },
     "ios/Packages/Emerald/Sources/Region.swift": {
       "license": "PolyForm-Noncommercial-1.0.0",
-      "sha256": "04d4158705b195b1a2079f38852ed2ebdc361f7af3ccf527945849d4c4be983f",
+      "sha256": "347d654c7856b8a92965041b13dffe44c7ab575da7644a05cfdca6359c6db8b2",
       "source": "ios/Packages/Emerald/Sources/Region.swift"
     },
     "ios/Packages/Emerald/Sources/RegirockRig.swift": {
@@ -4654,7 +4654,7 @@
     },
     "ios/Packages/Emerald/Sources/Storage.c": {
       "license": "PolyForm-Noncommercial-1.0.0",
-      "sha256": "e45051702efc4e16a1359a59c4aa2fb26caa479e5be6424ce2f7a808f54e46d2",
+      "sha256": "08a9670920242a99d692fca1d34ad0574e8eda394adca843a88c1116d9199cc0",
       "source": "ios/Packages/Emerald/Sources/Storage.c"
     },
     "ios/Packages/Emerald/Sources/Storage.h": {
@@ -5171,6 +5171,11 @@
       "license": "PolyForm-Noncommercial-1.0.0",
       "sha256": "b87e3740aa48f775bf00e3e821772b08b59e45ab639d115ab385c4a8dc14c5db",
       "source": "ios/Packages/Emerald/Terrain.swift"
+    },
+    "ios/Packages/Emerald/Tests/ItemStorage.c": {
+      "license": "PolyForm-Noncommercial-1.0.0",
+      "sha256": "58dc79e38b17ed5e44129b5c3b07ee28cf57828bb933ce5ecd4c98b86f8c1ba1",
+      "source": "ios/Packages/Emerald/Tests/ItemStorage.c"
     },
     "ios/Packages/Emerald/package.json": {
       "license": "PolyForm-Noncommercial-1.0.0",
