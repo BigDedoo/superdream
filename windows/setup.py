@@ -6,7 +6,6 @@ Usage:
 Downloads, verifies SHA-256 checksums, and unpacks:
   - mGBA 0.10.5 (and builds static mgba.lib)
   - SDL3 3.4.22 (VC development package)
-  - Slang 2026.24.2 (compositor shader compiler)
   - Vulkan SDK 1.4.370.0 (copy-only extract unless VULKAN_SDK is already set)
   - Brotli 1.2.0, LZFSE 1.0, and zlib 1.3.1 (sources for Compression and zlib shims)
   - CMake 4.5.2 (only if cmake is not already available on PATH or in Visual Studio)
@@ -33,13 +32,6 @@ DEPS = {
         "file": "SDL3-devel-3.4.22-VC.zip",
         "aliases": ("sdl.zip",),
         "sha256": "8e2abf2c6a0d91593b1cc9af6da5368f916da7fc8defae1bb1921247ba30954b",
-    },
-    "slang": {
-        "version": "2026.24.2",
-        "url": "https://github.com/shader-slang/slang/releases/download/v2026.24.2/slang-2026.24.2-windows-x86_64.zip",
-        "file": "slang-2026.24.2-windows-x86_64.zip",
-        "aliases": ("slang.zip",),
-        "sha256": "fb138ece3d9d67ecd34006a19cd08e60e089e3bbe2fab6949f6ae7f09bada757",
     },
     "vulkan": {
         "version": "1.4.370.0",
@@ -353,11 +345,11 @@ def setup_zlib(local, downloads, cache, force):
     print(f"[ok] zlib {DEPS['zlib']['version']} unpacked and patched", flush=True)
 
 
-def write_env_cmd(local, vcvars, swift_tc, swift_rt, swift_sdk, cmake_exe, ninja_exe, slang_bin, vulkan_dir):
+def write_env_cmd(local, vcvars, swift_tc, swift_rt, swift_sdk, cmake_exe, ninja_exe, vulkan_dir):
     path_entries = [str(swift_tc), str(swift_rt), str(cmake_exe.parent)]
     if ninja_exe and str(ninja_exe.parent) not in path_entries:
         path_entries.append(str(ninja_exe.parent))
-    path_entries.extend([str(slang_bin), str(vulkan_dir / "Bin")])
+    path_entries.append(str(vulkan_dir / "Bin"))
     lines = [
         "@echo off",
         f'call "{vcvars}" >nul',
@@ -471,13 +463,6 @@ def main():
     else:
         print(f"[ok] sdl {DEPS['sdl']['version']} already extracted")
 
-    # Slang
-    slang_dir = local / "slang"
-    if o.force or not (slang_dir / "bin/slangc.exe").is_file():
-        extract_zip(fetch("slang", downloads, cache), slang_dir)
-    else:
-        print(f"[ok] slang {DEPS['slang']['version']} already extracted")
-
     # Vulkan SDK
     vulkan_dir = setup_vulkan(local, downloads, cache, o.force)
 
@@ -501,7 +486,7 @@ def main():
     setup_zlib(local, downloads, cache, o.force)
 
     # Generate env.cmd
-    env_cmd = write_env_cmd(local, vcvars, swift_tc, swift_rt, swift_sdk, cmake_exe, ninja_exe, slang_dir / "bin", vulkan_dir)
+    env_cmd = write_env_cmd(local, vcvars, swift_tc, swift_rt, swift_sdk, cmake_exe, ninja_exe, vulkan_dir)
 
     # Build static mgba.lib
     if not o.skip_mgba:

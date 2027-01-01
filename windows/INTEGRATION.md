@@ -67,8 +67,8 @@ storage, `shaderFloat16` and scalar block layout.
 
 - **Offline compilation.** `windows/shaders/build.py` translates Metal shaders into `<shader dir>/<function>.spv`
   (SPIR-V entry point `main`; Metal `function_constant` indices map to Vulkan specialization constant IDs) and writes one
-  `shaders.json`. The QuartzCore compositor (`windows/Shims/QuartzCore/shaders/Compositor.slang`) is compiled with Slang
-  into the same directory.
+  `shaders.json`. The QuartzCore compositor (`windows/Shims/QuartzCore/shaders/Compositor.glsl`) is written in GLSL
+  and compiled into the same directory.
 - **Buffers.** Every Metal buffer argument `[[buffer(N)]]` is passed as a 64-bit device address. Push constants are
   `{ uint64 vertexOrComputeTable; uint64 fragmentTable }` (16 bytes, visible to all stages). Each table is a GPU array of
   31 `uint64` addresses indexed by `N`. `setVertexBytes` and siblings suballocate from a per-frame ring. In-memory struct
