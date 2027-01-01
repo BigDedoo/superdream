@@ -45,6 +45,7 @@ struct Pose {
 // Disc motion is presentation only. Only controller input ever crosses into mGBA.
 struct Follow {
   var road = RoadDeck()
+  var fixtures = RoomFixtures()
   var position = V2.zero, face: Int32 = 1, pending: Int32 = 0
   var doors = [V2](), portal: V2?
   var cells = [UInt16](repeating: 0, count: 400)
@@ -62,6 +63,7 @@ struct Follow {
     walking = 0
     cells = [UInt16](repeating: 0xc00, count: width * height)
     regionCells(&cells, Int32(cells.count))
+    fixtures = RoomFixtures(map: map?.id ?? -1, width: width, height: height, cells: cells)
     if !player.surfing { shoreFootGrid(&cells, Int32(cells.count)) }
     position = V2(player.x, player.z)
     face = player.face
@@ -105,6 +107,7 @@ struct Follow {
         }
       }
     }
+    if let bed = fixtures.bed { box(bed.center, V2(0.5, 0.04), FieldScale.radius) }
     for a in others { box(V2(a.x, a.z), .zero, FieldScale.separation) }
     return p
   }
@@ -197,6 +200,7 @@ struct Follow {
       i += 1
       for (dir, key) in directions.sorted(by: { score(p &+ $0.0) < score(p &+ $1.0) }) {
         let v = p &+ dir
+        if fixtures.bed?.crosses(p, v) == true { continue }
         guard !solid(Int(v.x), Int(v.y)), seen.insert(v.x + v.y * row).inserted else { continue }
         let k = first == 0 ? key : first
         queue.append((v, k))
