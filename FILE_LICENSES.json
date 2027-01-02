@@ -109,12 +109,12 @@
     },
     "assets/Emerald/inventory.json": {
       "license": "CC-BY-NC-4.0",
-      "sha256": "2fd590febbfe62eb96eea15a2e4a5467bb381972ebf26daacea4fd222e5dad0d",
+      "sha256": "c865ccfcca807d146136c314a8ecf3b70424e28fa669102feca7094892e4b42d",
       "source": "assets/Emerald/inventory.json"
     },
     "assets/Emerald/rights.json": {
       "license": "CC-BY-NC-4.0",
-      "sha256": "132c3d8fdbb3d55046f51cc76b4cce5391470c719d50de4d1bdeb20361757078",
+      "sha256": "7fc2ef2117937c111349142b0d23284445f4bf6224ff3b0833215bbedb4c97eb",
       "source": "assets/Emerald/rights.json"
     },
     "branding/superdream/AppIcon.icon/Assets/Keys.svg": {
@@ -1074,7 +1074,7 @@
     },
     "ios/Console/PackDownload.swift": {
       "license": "MIT",
-      "sha256": "7ad53f1299b367e9d82dec9dcc84431cef3f608edc86ecb6af66f2482bb6c48e",
+      "sha256": "183d3830c87b050620b0eb61e7e6d7512c0d4db87ea036f38095b0561a5a2b2a",
       "source": "ios/Console/PackDownload.swift"
     },
     "ios/Console/Package.swift": {
@@ -1099,7 +1099,7 @@
     },
     "ios/Console/build.py": {
       "license": "MIT",
-      "sha256": "b76684df58b4b51d66481f027befcb06d1bc0c20dd55ae34b8eaa77b549569b0",
+      "sha256": "ba9b2fdd673259daa02e757b927349540375b5ba2a81fc445efe7dc00e291dff",
       "source": "ios/Console/build.py"
     },
     "ios/Import/GLB/DracoBridge.cpp": {
@@ -1139,7 +1139,7 @@
     },
     "ios/Packages/Emerald/ArtworkCheck.swift": {
       "license": "PolyForm-Noncommercial-1.0.0",
-      "sha256": "4f187c7d94dd58c961aeffc090990098dc6aa2caa17f86a9cde49208243e52c3",
+      "sha256": "5e9a0c7f431aa4c15034045e324e15c57672936a6365ee68bd5a728f3e040161",
       "source": "ios/Packages/Emerald/ArtworkCheck.swift"
     },
     "ios/Packages/Emerald/Cartridge.swift": {
@@ -2209,7 +2209,7 @@
     },
     "ios/Packages/Emerald/Sources/Encounter.swift": {
       "license": "PolyForm-Noncommercial-1.0.0",
-      "sha256": "acd80aba5e86d003a2c87452dc315df77c69f93ccf8116fe874b6361775b2547",
+      "sha256": "f3dacb0913ebbee287669f710ace414e2d92851ae33478c3177b268afd69b0a1",
       "source": "ios/Packages/Emerald/Sources/Encounter.swift"
     },
     "ios/Packages/Emerald/Sources/EncounterHUD.swift": {
@@ -2709,7 +2709,7 @@
     },
     "ios/Packages/Emerald/Sources/HumanCatalog.swift": {
       "license": "PolyForm-Noncommercial-1.0.0",
-      "sha256": "f8f57323071a3ecf9e6144b254f3799cbb10de045150df67dd3cc6671c705804",
+      "sha256": "c4c20090b31895756ab7661f5278f9512355d0db3fb07b74856d41e151f0ef97",
       "source": "ios/Packages/Emerald/Sources/HumanCatalog.swift"
     },
     "ios/Packages/Emerald/Sources/HuntailRig.swift": {
@@ -3179,7 +3179,7 @@
     },
     "ios/Packages/Emerald/Sources/MoveCameraFinish.swift": {
       "license": "PolyForm-Noncommercial-1.0.0",
-      "sha256": "c5d8df2e494c61fc772f91832d75a7ecb2e72b0df07b6cc4c6c192160590188a",
+      "sha256": "2268b2e874d14035ef0b2e70a5b41364c0dca2bd1b0de114de988cd57dd84090",
       "source": "ios/Packages/Emerald/Sources/MoveCameraFinish.swift"
     },
     "ios/Packages/Emerald/Sources/MoveCanine.swift": {
@@ -4109,7 +4109,7 @@
     },
     "ios/Packages/Emerald/Sources/PairedBattle.swift": {
       "license": "PolyForm-Noncommercial-1.0.0",
-      "sha256": "7c94e56eacf780a67879f39752fa00fbb6b8534aeac261972fd4044b324f8b41",
+      "sha256": "4c338f6c4881f039be42c2e43f30720d463fd44d6a00bf29a8d4eafe41a365ba",
       "source": "ios/Packages/Emerald/Sources/PairedBattle.swift"
     },
     "ios/Packages/Emerald/Sources/PartnerSelect.c": {
@@ -4354,7 +4354,7 @@
     },
     "ios/Packages/Emerald/Sources/Renderer.swift": {
       "license": "PolyForm-Noncommercial-1.0.0",
-      "sha256": "e055b60e9fe3f6bcfa25de6dd1bae1d4eb4d10457275bc77d7fbe2b15f388c99",
+      "sha256": "db3f858c6fbbb49ffbea880bab80d0b3498680c99e4b1ca1482913d63861a6b0",
       "source": "ios/Packages/Emerald/Sources/Renderer.swift"
     },
     "ios/Packages/Emerald/Sources/RescueRig.swift": {
@@ -5454,7 +5454,7 @@
     },
     "ios/Tools/PACKS.md": {
       "license": "MIT",
-      "sha256": "835c78e28cea1fa5e349698ad26d8a34edabd9cb71b58c3fd9d5f3774dfe44c6",
+      "sha256": "f7801223b79eacebad551b5c491574645b7d2291f08b270f696ce8b5004f0060",
       "source": "ios/Tools/PACKS.md"
     },
     "ios/Tools/checkModels.swift": {
