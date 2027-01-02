@@ -91,7 +91,7 @@ def modules():
         add(name, sorted((IOS / "Rendering" / name).glob("*.swift")), deps=[s for s in shims if s in ("simd", "Metal")] + (["MetalCore"] if name == "Meadow" else []))
     cartridge = REPO / "windows/CartridgeUI"
     console = IOS / "Console"
-    originals = [console / f"{n}.swift" for n in ("Package", "InstalledContent", "ContentStore", "PackDownload", "PersonalArtwork", "Library/DeckShell")]
+    originals = [console / f"{n}.swift" for n in ("Package", "InstalledContent", "ContentStore", "PackDownload", "PersonalArtwork", "ModelSource", "PersonalImport", "Library/DeckShell")]
     add("CartridgeUI", [*sorted(cartridge.glob("*.swift")), *originals], sorted(cartridge.glob("native/*.c")),
         ["PlatformKit", *shims], [core, cartridge / "include"], ["-D", "CONSOLE_MODULE"], link=["bcrypt"])
     glb = IOS / "Import/GLB"

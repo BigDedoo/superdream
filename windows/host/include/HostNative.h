@@ -51,8 +51,11 @@ int hostAsk(const char *_Nonnull heading, const char *_Nonnull text, int icon, c
 // A progress dialog. `poll` runs ten times a second. It returns true when the work has ended. permille < 0 means unknown.
 typedef bool (*HostPoll)(void *_Nullable context, int *_Nonnull permille, char *_Nonnull text, size_t capacity);
 bool hostProgress(const char *_Nonnull heading, HostPoll _Nonnull poll, void *_Nullable context);  // false: cancelled
-// kind 0: games. 1: graphics packs. Release with free.
+// kind 0: games. 1: graphics packs. 2: models, several files separated by line feeds. Release with free.
 char *_Nullable hostPick(int kind, const char *_Nullable folder);
+char *_Nullable hostPickFolder(const char *_Nonnull title);
+// One line of text. Null if the dialog was cancelled. Release with free.
+char *_Nullable hostPrompt(const char *_Nonnull title, const char *_Nonnull text, const char *_Nonnull accept);
 void hostAttachConsole(void);
 // False if another program already holds this name.
 bool hostClaim(const char *_Nonnull name);
