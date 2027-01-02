@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import WinSDK
 
 /// Stand-in for the Objective-C selector: a closure that receives the target and the sender.
@@ -14,14 +15,29 @@ private let counterRate: Double = {
   return Double(f.QuadPart)
 }()
 
+// The audio thread reads the clock while the main thread sets it, so both values are atomic. NaN stands for nil.
+private let frozen = Atomic<UInt64>(Double.nan.bitPattern)
+private let ahead = Atomic<UInt64>(0)
+
 /// Tests may freeze the media clock. Nil follows the performance counter.
-nonisolated(unsafe) public var _caMediaTimeOverride: Double?
+public var _caMediaTimeOverride: Double? {
+  get {
+    let t = Double(bitPattern: frozen.load(ordering: .relaxed))
+    return t.isNaN ? nil : t
+  }
+  set { frozen.store((newValue ?? .nan).bitPattern, ordering: .relaxed) }
+}
+/// Seconds that the media clock is ahead of the system's. A host that adds to it runs the program faster.
+public var _caMediaTimeOffset: Double {
+  get { Double(bitPattern: ahead.load(ordering: .relaxed)) }
+  set { ahead.store(newValue.bitPattern, ordering: .relaxed) }
+}
 
 public func CACurrentMediaTime() -> CFTimeInterval {
   if let t = _caMediaTimeOverride { return t }
   var c = LARGE_INTEGER()
   QueryPerformanceCounter(&c)
-  return Double(c.QuadPart) / counterRate
+  return Double(c.QuadPart) / counterRate + _caMediaTimeOffset
 }
 
 public struct CAMediaTimingFillMode: RawRepresentable, Hashable, Sendable {

@@ -7559,7 +7559,7 @@
     },
     "windows/Shims/AVFAudio/AVAudioEngine.swift": {
       "license": "MIT",
-      "sha256": "b55eb531532c37eb06855d3db4cd8b5a4b3a53bfa3f1e0d1facf327ac184e44b",
+      "sha256": "833cfef2612f89c6dd8922e932f9be43df723c6df8df9da32b3441e41f283def",
       "source": "windows/Shims/AVFAudio/AVAudioEngine.swift"
     },
     "windows/Shims/AVFAudio/AVAudioSession.swift": {
@@ -8129,7 +8129,7 @@
     },
     "windows/Shims/QuartzCore/Timing.swift": {
       "license": "MIT",
-      "sha256": "bb267fad00430766c95b556c0ad9df6a42b247486a60dc8d0cad8bea1720729d",
+      "sha256": "6210464c7baa5a22571d4f5c43ee7f728b8914375438f65f824ab305dcbbff84",
       "source": "windows/Shims/QuartzCore/Timing.swift"
     },
     "windows/Shims/QuartzCore/Transform3D.swift": {
