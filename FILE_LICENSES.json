@@ -7899,7 +7899,7 @@
     },
     "windows/Shims/Metal/native/device.cpp": {
       "license": "MIT",
-      "sha256": "bda3072d9de78d8c357537796794a6c688b77ad963ba9b94383e2ab20bf6bf17",
+      "sha256": "b53a82bef98023bec83382d140d0d4c12603445d9f5b2c99ce0c693f53871cdd",
       "source": "windows/Shims/Metal/native/device.cpp"
     },
     "windows/Shims/Metal/native/encoder.cpp": {

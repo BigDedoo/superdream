@@ -369,10 +369,13 @@ static std::filesystem::path cachePath() {
   return std::filesystem::path(base) / L"SuperdreamPort" / L"pipeline.cache";
 }
 static std::mutex cacheLock;
+static uint64_t cacheSaved;
 static void saveCache() {
   std::lock_guard hold(cacheLock);
   auto path = cachePath();
-  if (path.empty() || device.lost) return;
+  uint64_t changed = device.cacheChanged;
+  if (path.empty() || device.lost || changed == cacheSaved) return;
+  cacheSaved = changed;
   size_t size = 0;
   if (vkGetPipelineCacheData(device.handle, device.cache, &size, nullptr) != VK_SUCCESS || !size) return;
   std::vector<uint8_t> data(size);
@@ -388,6 +391,13 @@ static void saveCache() {
   if (!whole || !MoveFileExW(part.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING)) DeleteFileW(part.c_str());
 }
 static void openCache() {
+  // A process that ended while it wrote the cache leaves its part behind.
+  std::error_code e;
+  auto old = std::filesystem::file_time_type::clock::now() - std::chrono::minutes(10);
+  for (std::filesystem::directory_iterator file(cachePath().parent_path(), e), end; !e && file != end; file.increment(e)) {
+    std::error_code ignored;
+    if (file->path().stem() == L"pipeline.cache" && file->last_write_time(ignored) < old) std::filesystem::remove(file->path(), ignored);
+  }
   std::vector<uint8_t> data;
   if (FILE *f = _wfopen(cachePath().c_str(), L"rb")) {
     fseek(f, 0, SEEK_END);
@@ -652,7 +662,7 @@ static std::string start() {
   }
   std::thread(complete).detach();
   atexit([] {
-    if (device.cacheChanged) saveCache();
+    saveCache();
     std::lock_guard hold(device.submit);
     vkDeviceWaitIdle(device.handle);
   });
@@ -686,7 +696,7 @@ void mvk_wait_idle(void) {
   }
   waitFor(last);
 }
-void mvk_save_pipeline_cache(void) { if (device.cacheChanged) saveCache(); }
+void mvk_save_pipeline_cache(void) { saveCache(); }
 uint64_t mvk_allocated_bytes(void) { return device.allocated; }
 void mvk_retain(void *o) { static_cast<Object *>(o)->retain(); }
 void mvk_release(void *o) { if (o) static_cast<Object *>(o)->release(); }
