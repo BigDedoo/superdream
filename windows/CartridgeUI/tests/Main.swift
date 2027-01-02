@@ -161,8 +161,14 @@ func fails(_ body: () throws -> Void) -> Bool { do { try body(); return false } 
     check("competing files are left out", both.conflicts == 2 && both.matches.map(\.slot) == ["b"])
     try fm.removeItem(at: twins)
     let zip = root.appendingPathComponent("all.zip"), p = Process()
+    #if os(Windows)
     p.executableURL = URL(fileURLWithPath: "C:/Windows/System32/tar.exe")
     p.arguments = ["-a", "-cf", zip.path, "-C", root.appendingPathComponent("in").path, "deep/Duck.glb", "Box.glb"]
+    #else
+    let script = "import os, sys, zipfile; os.chdir(sys.argv[2]); z = zipfile.ZipFile(sys.argv[1], 'w', zipfile.ZIP_DEFLATED); [z.write(n) for n in sys.argv[3:]]; z.close()"
+    p.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+    p.arguments = ["python3", "-c", script, zip.path, root.appendingPathComponent("in").path, "deep/Duck.glb", "Box.glb"]
+    #endif
     try p.run(); p.waitUntilExit()
     let archive = try await pack.scan(.zip(zip))
     let unpacked = try await pack.convert(archive.matches, of: archive) { _, _ in }

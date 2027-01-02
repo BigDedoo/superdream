@@ -7519,7 +7519,7 @@
     },
     "windows/CartridgeUI/tests/Main.swift": {
       "license": "MIT",
-      "sha256": "c7c8b3acc3d710186b97c9ab6db5e39c96bbceae2b777c1ebc8ff1eefbb35adf",
+      "sha256": "342beab1d3687d80f20c3fec9dff1884bace2abcb1ebb7ef9bc788ca7ba1693d",
       "source": "windows/CartridgeUI/tests/Main.swift"
     },
     "windows/CartridgeUI/tests/run.py": {
