@@ -7949,7 +7949,7 @@
     },
     "windows/Shims/Metal/tests/Live.swift": {
       "license": "MIT",
-      "sha256": "db83d070c106c49cd28314426a3364a109ffb4190120e3e665996135122a403b",
+      "sha256": "d5eae5599b60aa4b03a76266f7aaec1b287aa58c7b8d409a5863bf989191a65f",
       "source": "windows/Shims/Metal/tests/Live.swift"
     },
     "windows/Shims/Metal/tests/Memory.swift": {
@@ -7962,6 +7962,11 @@
       "sha256": "4e1002df76f619906c252b33c8a10df47cbe44659641b036d4c75cfd38727ecb",
       "source": "windows/Shims/Metal/tests/Support.swift"
     },
+    "windows/Shims/Metal/tests/Window.swift": {
+      "license": "MIT",
+      "sha256": "ec27e79aed50c35d9cd1a64b456d115b6a3cb27a384679ad88c5da211dd54071",
+      "source": "windows/Shims/Metal/tests/Window.swift"
+    },
     "windows/Shims/Metal/tests/astc.py": {
       "license": "MIT",
       "sha256": "08ccb01015e2899a57443d554594631705308ae95f602b5634b5c9d2dc1c10e5",
@@ -7969,7 +7974,7 @@
     },
     "windows/Shims/Metal/tests/build.py": {
       "license": "MIT",
-      "sha256": "16f7b7f7442ce405f39fadcdf12bd9d8ef39d97acf79ee5064ecac226d1b235f",
+      "sha256": "97b4cc13d75dc80ae0266bbd02d9b14a36427c75a122a1c042f60ba4f87e56e4",
       "source": "windows/Shims/Metal/tests/build.py"
     },
     "windows/Shims/Metal/tests/main.swift": {
@@ -8071,6 +8076,11 @@
       "license": "MIT",
       "sha256": "8fc6a4c316379bbdead3c752d59d573a32a0f2dd6749e9fcb86ef1619b6298ed",
       "source": "windows/Shims/Metal/tests/shaders/volumeFragment.frag"
+    },
+    "windows/Shims/Metal/tests/testshaders.py": {
+      "license": "MIT",
+      "sha256": "70f44fb8731ca8804a8426b09486c4220c484b93ebbf7ca67467e26d7b4df101",
+      "source": "windows/Shims/Metal/tests/testshaders.py"
     },
     "windows/Shims/MetalKit/TextureLoader.swift": {
       "license": "MIT",
