@@ -360,7 +360,7 @@ static void gradient(SDCanvas *c, const SDState *state, ID2D1Brush *brush, ID2D1
   SDState s = *state;
   const SDClip *clip = shape ? nullptr : coveredPath(state, {-1e30, -1e30, 1e30, 1e30});
   if (clip) { shape = clip->geometry.Get(); s.clip = clip->parent; box = clip->box; }
-  else if (!shape) box = seen;
+  else if (!shape) box = seen.outward();  // whole pixels, since the clip already softens its own edges
   c->paint(s, box, [&](Surface &t, ID2D1DeviceContext *dc, float alpha, bool cover) {
     ID2D1Brush *b = cover ? (ID2D1Brush *)t.solid(white, 1) : brush;
     if (!cover) brush->SetOpacity(alpha);

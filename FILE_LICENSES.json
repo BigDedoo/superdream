@@ -7689,7 +7689,7 @@
     },
     "windows/Shims/CoreGraphics/native/Canvas.cpp": {
       "license": "MIT",
-      "sha256": "31610a0f69a83fde18eda78503359054fbc07869000fda3cd3bec78a376d8e55",
+      "sha256": "5fb13365f63557b6c41ed30600e4e358a96123ba59932898a988e2b0ec63fd6e",
       "source": "windows/Shims/CoreGraphics/native/Canvas.cpp"
     },
     "windows/Shims/CoreGraphics/native/Internal.h": {
@@ -8294,7 +8294,7 @@
     },
     "windows/Shims/UIKit/tests/Behaviour.swift": {
       "license": "MIT",
-      "sha256": "74ab6607008b403ed4e7cf6e6d8ecae4b3aba3a0181a549297413596637b27dd",
+      "sha256": "dbc3346b74f97e34f9919fb3b6abece9487dbe734a012af1e3d25a529d17496a",
       "source": "windows/Shims/UIKit/tests/Behaviour.swift"
     },
     "windows/Shims/UIKit/tests/Pictures.swift": {
