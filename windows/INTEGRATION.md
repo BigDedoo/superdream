@@ -89,6 +89,8 @@ storage, `shaderFloat16` and scalar block layout.
 - **Lookup & presentation.** Shaders are loaded from `SD_SHADERS`, falling back to `<exe dir>/shaders`. The host creates
   an SDL3 window and drives presentation through `Metal`'s package hooks:
   `metalAttachWindow(hinstance:hwnd:width:height:)`, `metalResizeWindow(width:height:)`, and `metalPresent(_:)`.
+  The first of them, called before Metal is used, also picks the graphics card: discrete before integrated, and the next one
+  if a card lacks a feature or cannot draw in the window. `SD_GPU` chooses by a part of the name.
   The UIKit/QuartzCore compositor draws the layer tree (including `CAMetalLayer` contents) into the presented texture.
 
 ## 2D and UIKit contract

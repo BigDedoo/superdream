@@ -150,6 +150,7 @@ void mvk_debug_group(MVKCommands *c, const char *name);  // null closes the grou
 
 // Window. mode: 0 fifo, 1 mailbox, 2 immediate.
 // The caller makes a VkSurfaceKHR for its window from a VkInstance, and returns 0 if it cannot. It belongs to the core afterwards.
+// Attach a window before anything else uses the device, and a card that can draw there is chosen.
 typedef int (*MVKMakeSurface)(void *context, void *instance, uint64_t *surface);
 int mvk_attach_surface(MVKMakeSurface make, void *context, int width, int height, char *reason, size_t capacity);
 #ifdef _WIN32

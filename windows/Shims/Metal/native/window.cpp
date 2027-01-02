@@ -205,14 +205,14 @@ using namespace mvk;
 
 int mvk_attach_surface(MVKMakeSurface make, void *context, int width, int height, char *reason, size_t capacity) {
   auto fail = [&](const std::string &why) { if (reason && capacity) snprintf(reason, capacity, "%s", why.c_str()); return 0; };
-  if (!mvk_init(reason, capacity)) return 0;
+  if (auto why = openInstance(); !why.empty()) return fail(why);
   auto &w = window;
   std::lock_guard hold(w.mutex);
   detach();
   uint64_t made = 0;
   if (!vkDestroySurfaceKHR || !make(context, device.instance, &made) || !made) return fail("Vulkan cannot draw in this window.");
   auto surface = (VkSurfaceKHR)made;
-  std::string why;
+  std::string why = openDevice(surface);
   VkBool32 can = VK_FALSE;
   if (why.empty() && (vkGetPhysicalDeviceSurfaceSupportKHR(device.physical, device.family, surface, &can) != VK_SUCCESS || !can))
     why = std::string(device.info.name) + " cannot draw in this window.";

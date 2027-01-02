@@ -7549,7 +7549,7 @@
     },
     "windows/INTEGRATION.md": {
       "license": "MIT",
-      "sha256": "d9b0cf9153d6be378d0996e23b1022554ea0e489343145e4a90d43eb3e86b46e",
+      "sha256": "941bdf8eaf3146984ee6f15b781fddad10ca71c507b456872fd68f41f6f2e03a",
       "source": "windows/INTEGRATION.md"
     },
     "windows/README.md": {
@@ -7869,12 +7869,12 @@
     },
     "windows/Shims/Metal/Window.swift": {
       "license": "MIT",
-      "sha256": "389290be72c0d2c6d9003d8be92c282f2c3fd7d9f7256a763641618e6022948f",
+      "sha256": "be06140966322ecc1647028ada235ec8d16c7eb3a6c04a3fdf5d4c31f4a89334",
       "source": "windows/Shims/Metal/Window.swift"
     },
     "windows/Shims/Metal/include/metalvk.h": {
       "license": "MIT",
-      "sha256": "a8b342b35c7b9b70e59585dbaa7c22eeef8f0ae999fa395cb3cbe58f4bc67ea7",
+      "sha256": "0874a5cf84b92ed8808def41a1fbd8ead9c788ef3ae78c5fccca5563a5c88995",
       "source": "windows/Shims/Metal/include/metalvk.h"
     },
     "windows/Shims/Metal/include/module.modulemap": {
@@ -7894,12 +7894,12 @@
     },
     "windows/Shims/Metal/native/core.h": {
       "license": "MIT",
-      "sha256": "f9f5a554f63a618e2ea22611cac375f500630d3ba71be6e48713197d3fbe8e4b",
+      "sha256": "484faa4e4182aeee62ec3e89158c2ed7d644758c6988f93535cefc4f5ff2395a",
       "source": "windows/Shims/Metal/native/core.h"
     },
     "windows/Shims/Metal/native/device.cpp": {
       "license": "MIT",
-      "sha256": "49ae148d25339bc7872c1af76528521c3238bee952d6ec974b1faed6574e05ff",
+      "sha256": "c24f2674340360767cc01ce12c395ab70b8a3c55403152143f5ccd2fd4124d71",
       "source": "windows/Shims/Metal/native/device.cpp"
     },
     "windows/Shims/Metal/native/encoder.cpp": {
@@ -7934,7 +7934,7 @@
     },
     "windows/Shims/Metal/native/window.cpp": {
       "license": "MIT",
-      "sha256": "384c84485a3f2b601f1a3d221b49146bfe74fac8202a7de15ce8b563607216d5",
+      "sha256": "98885341db5caaec187f87545373dee22d8cd81477c697926ddba0c74bd1f710",
       "source": "windows/Shims/Metal/native/window.cpp"
     },
     "windows/Shims/Metal/tests/Drawing.swift": {

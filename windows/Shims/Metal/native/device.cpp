@@ -431,7 +431,7 @@ static VkBool32 VKAPI_PTR report(VkDebugUtilsMessageSeverityFlagBitsEXT severity
   logLine("%s: %s", error ? "VALIDATION ERROR" : "validation warning", d->pMessage);
   return VK_FALSE;
 }
-static std::string start() {
+static std::string startInstance() {
   std::string validate = platform::variable("SD_VALIDATE"), reason;
   device.validate = !validate.empty() && validate != "0";
   if (device.validate) platform::findLayers();
@@ -445,10 +445,10 @@ static std::string start() {
   std::vector<const char *> extensions, layers;
   uint32_t n = 0;
   instanceExtensions(nullptr, &n, nullptr);
-  std::vector<VkExtensionProperties> known(n);
-  instanceExtensions(nullptr, &n, known.data());
+  std::vector<VkExtensionProperties> offered(n);
+  instanceExtensions(nullptr, &n, offered.data());
   for (const char *name : platform::surfaceExtensions())
-    if (std::any_of(known.begin(), known.end(), [&](auto &e) { return !strcmp(e.extensionName, name); })) extensions.push_back(name);
+    if (std::any_of(offered.begin(), offered.end(), [&](auto &e) { return !strcmp(e.extensionName, name); })) extensions.push_back(name);
   VkDebugUtilsMessengerCreateInfoEXT messenger{VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT};
   messenger.messageSeverity = VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
   messenger.messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT;
@@ -490,20 +490,14 @@ static std::string start() {
     messenger.pNext = nullptr;
     create(device.instance, &messenger, nullptr, &handle);
   }
+  return {};
+}
 
-  vkEnumeratePhysicalDevices(device.instance, &n, nullptr);
-  std::vector<VkPhysicalDevice> all(n);
-  vkEnumeratePhysicalDevices(device.instance, &n, all.data());
-  int best = -1;
-  for (auto p : all) {
-    VkPhysicalDeviceProperties2 q{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2};
-    vkGetPhysicalDeviceProperties2(p, &q);
-    int score = q.properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU ? 3 : q.properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU ? 2 : 1;
-    if (q.properties.apiVersion < VK_API_VERSION_1_3) continue;
-    if (score > best) { best = score; device.physical = p; }
-  }
-  if (!device.physical) return "No graphics driver with Vulkan 1.3 was found.";
-
+// Opens one card, or says what it lacks. With a surface, it must also be able to draw there.
+static std::string startCard(VkPhysicalDevice physical, VkSurfaceKHR surface) {
+  device.physical = physical;
+  device.family = 0;
+  uint32_t n = 0;
   vkEnumerateDeviceExtensionProperties(device.physical, nullptr, &n, nullptr);
   std::vector<VkExtensionProperties> offered(n);
   vkEnumerateDeviceExtensionProperties(device.physical, nullptr, &n, offered.data());
@@ -513,7 +507,8 @@ static std::string start() {
     if (has) wanted.push_back(name);
     return has;
   };
-  if (!want(VK_KHR_SWAPCHAIN_EXTENSION_NAME) || !want(VK_KHR_PUSH_DESCRIPTOR_EXTENSION_NAME)) return "The graphics driver lacks push descriptors.";
+  for (const char *name : {VK_KHR_SWAPCHAIN_EXTENSION_NAME, VK_KHR_PUSH_DESCRIPTOR_EXTENSION_NAME})
+    if (!want(name)) return "The graphics driver lacks " + std::string(name) + ".";
   bool import = want(VK_EXT_EXTERNAL_MEMORY_HOST_EXTENSION_NAME), robust = want(VK_EXT_ROBUSTNESS_2_EXTENSION_NAME);
   device.calibrated = want(VK_EXT_CALIBRATED_TIMESTAMPS_EXTENSION_NAME);
   bool dynamic3 = want(VK_EXT_EXTENDED_DYNAMIC_STATE_3_EXTENSION_NAME), general = want(VK_KHR_UNIFIED_IMAGE_LAYOUTS_EXTENSION_NAME);
@@ -574,8 +569,13 @@ static std::string start() {
   std::vector<VkQueueFamilyProperties> families(n);
   vkGetPhysicalDeviceQueueFamilyProperties(device.physical, &n, families.data());
   const VkQueueFlags both = VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT;
-  while (device.family < n && (families[device.family].queueFlags & both) != both) device.family++;
-  if (device.family == n) return "No queue draws and computes.";
+  auto fits = [&](uint32_t i) {
+    VkBool32 shows = !surface;
+    if (surface) vkGetPhysicalDeviceSurfaceSupportKHR(physical, i, surface, &shows);
+    return (families[i].queueFlags & both) == both && shows;
+  };
+  while (device.family < n && !fits(device.family)) device.family++;
+  if (device.family == n) return std::string(p.properties.deviceName) + (surface ? " cannot draw in this window." : " has no queue that draws and computes.");
   float priority = 1;
   VkDeviceQueueCreateInfo qc{VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO, nullptr, 0, device.family, 1, &priority};
   VkDeviceCreateInfo dc{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO, &use};
@@ -588,16 +588,16 @@ static std::string start() {
 #define X(name) name = (PFN_##name)vkGetDeviceProcAddr(device.handle, #name); if (!name) absent = #name;
   MVK_DEVICE_FUNCTIONS(X)
 #undef X
-  if (!absent.empty()) return "The graphics driver lacks " + absent;
+  if (!absent.empty()) { vkDestroyDevice(device.handle, nullptr); device.handle = VK_NULL_HANDLE; return "The graphics driver lacks " + absent; }
 #define X(name) name = (PFN_##name)vkGetDeviceProcAddr(device.handle, #name);
   MVK_OPTIONAL_FUNCTIONS(X)
 #undef X
   if (!device.validate) { vkSetDebugUtilsObjectNameEXT = nullptr; vkCmdBeginDebugUtilsLabelEXT = nullptr; }
   device.calibrated = device.calibrated && vkGetCalibratedTimestampsEXT && vkGetPhysicalDeviceCalibrateableTimeDomainsEXT;
   if (device.calibrated) {
-    vkGetPhysicalDeviceCalibrateableTimeDomainsEXT(device.physical, &n, nullptr);
+    vkGetPhysicalDeviceCalibrateableTimeDomainsEXT(physical, &n, nullptr);
     std::vector<VkTimeDomainEXT> domains(n);
-    vkGetPhysicalDeviceCalibrateableTimeDomainsEXT(device.physical, &n, domains.data());
+    vkGetPhysicalDeviceCalibrateableTimeDomainsEXT(physical, &n, domains.data());
     device.calibrated = std::find(domains.begin(), domains.end(), platform::clock) != domains.end();
   }
   vkGetDeviceQueue(device.handle, device.family, 0, &device.queue);
@@ -645,7 +645,7 @@ static std::string start() {
   {
     // 64 KB of zeros for buffers the game leaves unbound.
     device.zero = device.shared.take(65536, 256);
-    if (!device.zero) return "No video memory is free.";
+    if (!device.zero) { vkDestroyDevice(device.handle, nullptr); device.handle = VK_NULL_HANDLE; return "No video memory is free."; }
     std::lock_guard hold(device.uploads.mutex);
     vkCmdFillBuffer(device.uploads.begin(nullptr), device.zero.block->buffer, device.zero.offset, 65536, 0);
   }
@@ -657,14 +657,59 @@ static std::string start() {
   });
   return {};
 }
+
+// SD_GPU chooses a card by a part of its name. Otherwise the fastest kind that has everything is taken.
+static std::string startDevice(VkSurfaceKHR surface) {
+  struct Card { VkPhysicalDevice handle; std::string name; uint32_t version; int score; };
+  uint32_t n = 0;
+  vkEnumeratePhysicalDevices(device.instance, &n, nullptr);
+  std::vector<VkPhysicalDevice> handles(n);
+  vkEnumeratePhysicalDevices(device.instance, &n, handles.data());
+  handles.resize(n);
+  std::vector<Card> cards;
+  std::string names;
+  for (auto h : handles) {
+    VkPhysicalDeviceProperties2 q{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2};
+    vkGetPhysicalDeviceProperties2(h, &q);
+    auto type = q.properties.deviceType;
+    cards.push_back({h, q.properties.deviceName, q.properties.apiVersion,
+                     type == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU ? 3 : type == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU ? 2 : type == VK_PHYSICAL_DEVICE_TYPE_CPU ? 0 : 1});
+    names += (names.empty() ? "" : ", ") + cards.back().name;
+  }
+  if (auto wanted = platform::variable("SD_GPU"); !wanted.empty()) {
+    auto lower = [](std::string s) { for (char &c : s) if (c >= 'A' && c <= 'Z') c += 32; return s; };
+    std::erase_if(cards, [&](auto &c) { return lower(c.name).find(lower(wanted)) == std::string::npos; });
+    if (cards.empty()) return "No graphics card is called " + wanted + ". Found: " + (names.empty() ? "none" : names);
+  }
+  std::stable_sort(cards.begin(), cards.end(), [](auto &a, auto &b) { return a.score > b.score; });
+  std::string first;
+  for (auto &c : cards) {
+    std::string why = c.version < VK_API_VERSION_1_3 ? c.name + " has no driver with Vulkan 1.3." : startCard(c.handle, surface);
+    if (why.empty()) return {};
+    logLine("%s", why.c_str());
+    if (first.empty()) first = why;
+  }
+  return first.empty() ? "No graphics driver with Vulkan 1.3 was found." : first;
+}
+
+static std::mutex startLock;
+std::string openInstance() {
+  std::lock_guard hold(startLock);
+  static const std::string failure = startInstance();
+  return failure;
+}
+std::string openDevice(VkSurfaceKHR surface) {
+  std::lock_guard hold(startLock);
+  return device.handle ? std::string() : startDevice(surface);
+}
 }  // namespace mvk
 
 using namespace mvk;
 
 int mvk_init(char *reason, size_t capacity) {
-  static std::once_flag once;
-  static std::string failure;
-  std::call_once(once, [] { failure = start(); if (!failure.empty()) logLine("%s", failure.c_str()); });
+  std::string failure = openInstance();
+  if (failure.empty()) failure = openDevice(VK_NULL_HANDLE);
+  if (!failure.empty()) logLine("%s", failure.c_str());
   if (reason && capacity) snprintf(reason, capacity, "%s", failure.c_str());
   return failure.empty();
 }

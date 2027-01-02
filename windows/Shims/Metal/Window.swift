@@ -5,7 +5,7 @@ import MetalVK
 public enum MetalPresentMode: Int32, Sendable { case fifo, mailbox, immediate }
 
 /// Opens a swapchain on a window. `make` gets a VkInstance and returns a VkSurfaceKHR for the window, or nil. False, with the
-/// reason in the log, if the card cannot draw there.
+/// reason in the log, if no card can draw there. Done before anything else with Metal, this also decides which card is used.
 @discardableResult
 public func metalAttachSurface(width: Int, height: Int, make: (_ instance: UnsafeMutableRawPointer) -> UInt64?) -> Bool {
   var done = false
