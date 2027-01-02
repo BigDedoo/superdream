@@ -25,7 +25,7 @@ typedef struct {
 
 typedef struct {
   double mSampleTime;
-  uint64_t mHostTime;  // ticks of QueryPerformanceCounter
+  uint64_t mHostTime;  // ticks of QueryPerformanceCounter, or nanoseconds of CLOCK_MONOTONIC
   double mRateScalar;
   uint64_t mWordClockTime;
   SMPTETime mSMPTETime;

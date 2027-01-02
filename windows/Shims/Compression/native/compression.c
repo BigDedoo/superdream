@@ -134,8 +134,9 @@ static compression_status lzfse_step(State *s, compression_stream *stream, int f
       s->size = (s->encode ? lzfse_encode_buffer : lzfse_decode_buffer)(output, room, s->input, s->count, NULL);
       if (s->encode || s->size < room) break;  // a full buffer may be truncated
     }
-    // Decoding cannot tell empty content from damage, but empty content is exactly one end marker.
-    if (!s->size && (s->encode || s->count != 4 || memcmp(s->input, "bvx$", 4))) return COMPRESSION_STATUS_ERROR;
+    // Decoding cannot tell empty content from damage, but empty content is an end marker, which our encoder puts after an empty raw block.
+    int empty = (s->count == 4 && !memcmp(s->input, "bvx$", 4)) || (s->count == 12 && !memcmp(s->input, "bvx-\0\0\0\0bvx$", 12));
+    if (!s->size && (s->encode || !empty)) return COMPRESSION_STATUS_ERROR;
   }
   size_t n = s->size - s->sent < stream->dst_size ? s->size - s->sent : stream->dst_size;
   memcpy(stream->dst_ptr, s->output + s->sent, n);

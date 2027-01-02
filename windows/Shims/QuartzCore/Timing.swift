@@ -1,5 +1,9 @@
 import Foundation
+#if os(Windows)
 import WinSDK
+#else
+import Glibc
+#endif
 
 /// Stand-in for the Objective-C selector: a closure that receives the target and the sender.
 public struct Selector {
@@ -8,20 +12,28 @@ public struct Selector {
   public init(action: @escaping (AnyObject, Any?) -> Void) { self.action = action }
 }
 
+#if os(Windows)
 private let counterRate: Double = {
   var f = LARGE_INTEGER()
   QueryPerformanceFrequency(&f)
   return Double(f.QuadPart)
 }()
+#endif
 
-/// Tests may freeze the media clock. Nil follows the performance counter.
+/// Tests may freeze the media clock. Nil follows the performance counter, or CLOCK_MONOTONIC.
 nonisolated(unsafe) public var _caMediaTimeOverride: Double?
 
 public func CACurrentMediaTime() -> CFTimeInterval {
   if let t = _caMediaTimeOverride { return t }
+  #if os(Windows)
   var c = LARGE_INTEGER()
   QueryPerformanceCounter(&c)
   return Double(c.QuadPart) / counterRate
+  #else
+  var t = timespec()
+  clock_gettime(CLOCK_MONOTONIC, &t)
+  return Double(t.tv_sec) + Double(t.tv_nsec) * 1e-9
+  #endif
 }
 
 public struct CAMediaTimingFillMode: RawRepresentable, Hashable, Sendable {
