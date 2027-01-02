@@ -5599,7 +5599,7 @@
     },
     "windows/README.md": {
       "license": "MIT",
-      "sha256": "12dd88312e6403b4cef2a0e363a17e04aa7d80d1415e446afeae669f1139e24b",
+      "sha256": "bcff08b0ed211550d4c3b4e65daf094406cc6745bf5a50fb575951b655c9e767",
       "source": "windows/README.md"
     },
     "windows/Shims/AVFAudio/AVAudioEngine.swift": {
@@ -6379,7 +6379,7 @@
     },
     "windows/build.py": {
       "license": "MIT",
-      "sha256": "7c2841ac72b733c32e00b031e6fb15999135822879630fe1c91a3537981f3014",
+      "sha256": "e513e28a785f923cc0b21d9d548f01b7b565f12e9da7fc5e9aaf5f2e54845025",
       "source": "windows/build.py"
     },
     "windows/draco.py": {
@@ -6394,27 +6394,27 @@
     },
     "windows/host/Launcher.swift": {
       "license": "MIT",
-      "sha256": "a8c48414effdbd3db8b565e45b7812d9d61f2ee655960dc6a4c6149b1945830e",
+      "sha256": "eec2743413847e149a78c3f3337015ee2e3176a9e8f7fe6d3f3b641c4532e2a0",
       "source": "windows/host/Launcher.swift"
     },
     "windows/host/Main.swift": {
       "license": "MIT",
-      "sha256": "e645c5bf9d5d76ab1ae5db7d3a7d63e73e5ec08ed2374fac7835cfe24f52ff0c",
+      "sha256": "d076703d664d9d4b09f9b658133319062aca77aa4bd1ba75e983aafea08501ca",
       "source": "windows/host/Main.swift"
     },
     "windows/host/Options.swift": {
       "license": "MIT",
-      "sha256": "6c68f37f894c52b64735c90c7bbb217d8eae123c3ae25c71da6ce6b73641e51c",
+      "sha256": "4e28f96223f673376440deffaf1c29e23400db30eb71c127460d6b353be4251b",
       "source": "windows/host/Options.swift"
     },
     "windows/host/Player.swift": {
       "license": "MIT",
-      "sha256": "a154f8b4b383a9418e747de88e7758a8e7beed373c5e93bd104d298332b70086",
+      "sha256": "2a006714fce5bb4d1dec389d59a2dee34afa50e5c618b18763696402fa744888",
       "source": "windows/host/Player.swift"
     },
     "windows/host/classic/classic.c": {
       "license": "MIT",
-      "sha256": "3ece22a17b4ab5e4fa2814a2c1c080e614f0ff9ed3d50671b5b9924fc9775bd9",
+      "sha256": "edd17b32c669170b3a47ff8ba76c25fc8217a89724bf1f6a85d403931720b198",
       "source": "windows/host/classic/classic.c"
     },
     "windows/host/classic/core.c": {
@@ -6429,13 +6429,23 @@
     },
     "windows/host/classic/files.c": {
       "license": "MIT",
-      "sha256": "d037cc16c4d4f6b842100407deb93cebd2c97260f0360c19fac1f5bf3fe9406c",
+      "sha256": "ea35da198706a9f83c049f9140c4dcef98881179fd52f97d78f666dba1262bd3",
       "source": "windows/host/classic/files.c"
     },
     "windows/host/classic/files.h": {
       "license": "MIT",
-      "sha256": "e69e41ded39b008dde9c638790a9d5d7f27425ba8b4cc93213f8bd1559217375",
+      "sha256": "77d2db89b7e1d33b99e9714d4c9f7d940d58c8ea41b65bc226e525cfa92b9bc3",
       "source": "windows/host/classic/files.h"
+    },
+    "windows/host/classic/product.c": {
+      "license": "MIT",
+      "sha256": "b2739535c43f0a2adc1173e8d5d8d8401a24facdba0526f20258ba7b30a20e2d",
+      "source": "windows/host/classic/product.c"
+    },
+    "windows/host/classic/product.h": {
+      "license": "MIT",
+      "sha256": "ac4badb6e84eb559cf12c10360620a2cf2d984ec8a5e259050bc34b3355ed16e",
+      "source": "windows/host/classic/product.h"
     },
     "windows/host/classic/tape.c": {
       "license": "MIT",
@@ -6449,7 +6459,7 @@
     },
     "windows/host/dialogs.c": {
       "license": "MIT",
-      "sha256": "77fe58adcd095d2b97a5d699c1f85c775daf3b9ebd806e3e6336ba2a8d819ecd",
+      "sha256": "95eec9955f14bb576631c1d5c5a0a470ff7bf752182dcf143ad276a01749417b",
       "source": "windows/host/dialogs.c"
     },
     "windows/host/include/HostNative.h": {
@@ -6459,7 +6469,7 @@
     },
     "windows/host/include/module.modulemap": {
       "license": "MIT",
-      "sha256": "69a228464273922cf58cc8852cf22bf0cce5a3bcb4c5f4981c057b2ef4599882",
+      "sha256": "dc180933f4144dc555568eca9edc1f1b25b82d2424708575a736efc8ce12226c",
       "source": "windows/host/include/module.modulemap"
     },
     "windows/host/superdream.manifest": {
@@ -6472,10 +6482,15 @@
       "sha256": "6dd0413db822666c1c7487b13e890cd43c59404add9927a5f0f88d6d6a073d71",
       "source": "windows/host/tests/battery.s"
     },
-    "windows/host/tests/classic_live.py": {
+    "windows/host/tests/check.py": {
       "license": "MIT",
-      "sha256": "2b937ac4996eb8e46135db3b19369f44f78ba5f5d440ab49df4479c0ce46baf8",
-      "source": "windows/host/tests/classic_live.py"
+      "sha256": "64c7b5a0171f089c63398e6198fe7f2f226f82fe0ddf87845b45ad2c5a1feb76",
+      "source": "windows/host/tests/check.py"
+    },
+    "windows/host/tests/live.py": {
+      "license": "MIT",
+      "sha256": "51d02889b7ed8e3e92754b3be8a76999eae4304cfeeea85eb96d255d63ce828b",
+      "source": "windows/host/tests/live.py"
     },
     "windows/host/tests/sunseed.py": {
       "license": "MIT",
@@ -6484,12 +6499,12 @@
     },
     "windows/host/window.c": {
       "license": "MIT",
-      "sha256": "239aa6fc536c20b764da667cf4157999da895268630f28f3a67555f2569f90bb",
+      "sha256": "973860108235a3466e5d7af322e2feb1219461224f6fb968c32815093673f9f1",
       "source": "windows/host/window.c"
     },
     "windows/package.py": {
       "license": "MIT",
-      "sha256": "e11e28490d89e4e98fd39d2fe3da8d95f543628425ec0c70725776113ec90064",
+      "sha256": "7b54838770fe40401c1610df9546fb1ff10145c72d3611df014385c17244413a",
       "source": "windows/package.py"
     },
     "windows/setup.py": {

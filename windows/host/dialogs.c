@@ -1,5 +1,6 @@
 // Win32 side of superdream.exe: task dialogs, file dialogs, console and the classic player.
 #include "HostNative.h"
+#include "../classic/product.h"
 #include <windows.h>
 #include <commctrl.h>
 #include <commdlg.h>
@@ -23,15 +24,16 @@ int hostAsk(const char *heading, const char *text, int icon, const char *const *
     list[i] = (TASKDIALOG_BUTTON){100 + i, wide(buttons[i])};
     links |= wcschr(list[i].pszButtonText, L'\n') != NULL;
   }
-  wchar_t *h = wide(heading), *t = wide(text);
+  wchar_t *h = wide(heading), *t = wide(text), *name = wide(productName());
   TASKDIALOGCONFIG c = {
-    .cbSize = sizeof c, .hwndParent = hostHandle(), .hInstance = hostInstance(), .pszWindowTitle = L"superdream",
+    .cbSize = sizeof c, .hwndParent = hostHandle(), .hInstance = hostInstance(), .pszWindowTitle = name,
     .dwFlags = TDF_ALLOW_DIALOG_CANCELLATION | TDF_POSITION_RELATIVE_TO_WINDOW | (links ? TDF_USE_COMMAND_LINKS : 0),
     .pszMainInstruction = h, .pszContent = t, .cButtons = count, .pButtons = list,
     .pszMainIcon = icon == HostError ? TD_ERROR_ICON : icon == HostWarning ? TD_WARNING_ICON : icon == HostShield ? TD_SHIELD_ICON : NULL};
   int pressed = 0;
   HRESULT r = TaskDialogIndirect(&c, &pressed, NULL, NULL);
   if (FAILED(r)) MessageBoxW(c.hwndParent, t, h, MB_OK);
+  free(name);
   for (int i = 0; i < count; i++) free((void *)list[i].pszButtonText);
   free(h); free(t);
   return pressed >= 100 ? pressed - 100 : -1;
@@ -66,9 +68,9 @@ static HRESULT CALLBACK progressing(HWND h, UINT message, WPARAM w, LPARAM l, LO
 
 bool hostProgress(const char *heading, HostPoll poll, void *context) {
   Progress p = {poll, context};
-  wchar_t *h = wide(heading);
+  wchar_t *h = wide(heading), *name = wide(productName());
   TASKDIALOGCONFIG c = {
-    .cbSize = sizeof c, .hwndParent = hostHandle(), .hInstance = hostInstance(), .pszWindowTitle = L"superdream",
+    .cbSize = sizeof c, .hwndParent = hostHandle(), .hInstance = hostInstance(), .pszWindowTitle = name,
     .dwFlags = TDF_SHOW_PROGRESS_BAR | TDF_CALLBACK_TIMER | TDF_ALLOW_DIALOG_CANCELLATION | TDF_CAN_BE_MINIMIZED, .dwCommonButtons = TDCBF_CANCEL_BUTTON,
     .pszMainInstruction = h, .pszContent = L" \n ", .pfCallback = progressing, .lpCallbackData = (LONG_PTR)&p};
   HRESULT r = TaskDialogIndirect(&c, NULL, NULL, NULL);
@@ -77,6 +79,7 @@ bool hostProgress(const char *heading, HostPoll poll, void *context) {
     char text[256];
     while (!(p.done = poll(context, &permille, text, sizeof text))) Sleep(100);
   }
+  free(name);
   free(h);
   return p.done;
 }

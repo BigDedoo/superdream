@@ -112,7 +112,7 @@ def modules():
     host = REPO / "windows/host"
     add("Classic", native=sorted(classic.glob("*.c")), include=[core, sdl / "include"], cflags=found["Driver"].cflags,
         link=[*found["Driver"].link, sdl / "lib/x64/SDL3.lib", *windows], exe="superdream-classic.exe", files=[sdl / "lib/x64/SDL3.dll"])
-    add("Host", sorted(host.glob("*.swift")), [*sorted(host.glob("*.c")), classic / "tape.c"],
+    add("Host", sorted(host.glob("*.swift")), [*sorted(host.glob("*.c")), classic / "tape.c", classic / "product.c"],
         ["Emerald", "CartridgeUI", "Driver", "PlatformKit", *shims], [core, host / "include", sdl / "include"],
         link=[sdl / "lib/x64/SDL3.lib", *windows, "comctl32", "comdlg32"], exe="superdream.exe",
         files=[sdl / "lib/x64/SDL3.dll"], manifest=host / "superdream.manifest")
@@ -147,7 +147,7 @@ def link(mods, name, objects, env):
     parts = [mods[d] for d in [name, *reversed(closure(mods, name))]]
     libraries = dict.fromkeys(pathlib.Path(l).as_posix() if "." in str(l) else f"-l{l}" for p in parts for l in p.link)
     archives = [OUT / "lib" / f"{p.name}.lib" for p in parts[1:] if p.swift or p.native]
-    flags = ["/SUBSYSTEM:WINDOWS", "/DEBUG", f"/PDB:obj/{name}/{name}.pdb", "/OPT:REF"]
+    flags = ["/SUBSYSTEM:WINDOWS", "/DEBUG", f"/PDB:obj/{name}/{name}.pdb", "/PDBALTPATH:%_PDB%", "/OPT:REF"]  # no local path in the program
     if m.manifest:
         manifest_copy = OUT / "obj" / name / m.manifest.name
         shutil.copy2(m.manifest, manifest_copy)

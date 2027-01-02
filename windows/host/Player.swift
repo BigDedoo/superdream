@@ -29,7 +29,7 @@ import UIKit
     var width = Int32(options.width), height = Int32(options.height)
     if width == 0, let w = settings.window, w.count == 2, !automatic { (width, height) = (Int32(w[0]), Int32(w[1])) }
     if width == 0 { automatic ? (width, height) = (1280, 720) : hostPreferredSize(&width, &height, 16 / 9) }
-    guard hostOpen("superdream", width, height, settings.fullscreen && !automatic, automatic && !options.windowed) else {
+    guard hostOpen(product, width, height, settings.fullscreen && !automatic, automatic && !options.windowed) else {
       throw Problem("The window could not be opened.")
     }
     var w: Int32 = 0, h: Int32 = 0

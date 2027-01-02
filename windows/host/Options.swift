@@ -1,6 +1,7 @@
 // Command line and remembered settings.
 import CartridgeUI
 import Foundation
+import HostNative
 
 struct Options {
   var rom: String?
@@ -59,6 +60,9 @@ struct Options {
     }
   }
 }
+
+/// The name that the program shows, see classic/product.h.
+let product = String(cString: productName())
 
 struct Problem: LocalizedError {
   let text: String

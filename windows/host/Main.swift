@@ -17,7 +17,7 @@ import HostNative
       try run(options)
     } catch {
       print("superdream: \(error.localizedDescription)")
-      if !automatic { _ = ask("superdream cannot continue", error.localizedDescription, icon: .error, ["Close"]) }
+      if !automatic { _ = ask("\(product) cannot continue", error.localizedDescription, icon: .error, ["Close"]) }
       exit(1)
     }
     exit(0)  // Background work of the title does not outlive its window.
@@ -28,10 +28,12 @@ import HostNative
     guard hostStart() else { throw Problem("Windows video is unavailable.") }
     defer { hostEnd() }
     let name = Library.identify(Data(Library.directory.path.lowercased().utf8))
-    guard hostClaim("Local\\superdream-" + name) else { throw Problem("superdream is already running with the same saves.") }
+    guard hostClaim("Local\\superdream-" + name) else { throw Problem("\(product) is already running with the same saves.") }
     var launcher = Launcher(settings: .load(), automatic: automatic)
     var path = options.rom
     while let game = try launcher.cartridge(path), let content = try launcher.graphics(for: game) {
+      // The classic player's stamp describes the state it kept. This program is about to replace that state.
+      try? FileManager.default.removeItem(at: Library.directory.appendingPathComponent(game.digest + "-v1.state.sha256"))
       let player = try Player(game, content: content, options: options, settings: launcher.settings)
       let next = try player.run()
       launcher.settings = player.settings

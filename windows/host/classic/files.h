@@ -13,7 +13,10 @@ bool fileExists(const char *path);
 double fileTime(const char *path);
 // Writes beside the target, flushes, then replaces it in one step.
 bool replaceFile(const char *path, const void *data, size_t size);
+// Reads a file that the emulator holds open for writing. Free with SDL_free.
+void *readShared(const char *path, size_t *size);
 bool copyNew(const char *from, const char *to);
 // Keeps the last ten distinct copies of a battery save.
 void backupSave(const char *save, const char *key);
 bool sha1(const void *data, size_t size, char hex[41]);
+bool sha256(const void *data, size_t size, char hex[65]);
