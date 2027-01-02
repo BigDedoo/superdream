@@ -47,6 +47,23 @@ PATCHES = {
     "Packages/Emerald/Sources/Tactile.swift": [
         ("#if os(iOS)\n", "#if os(iOS) || os(Windows)\n", 3),
     ],
+    "Packages/Emerald/Sources/EncounterHUD.swift": [
+        # Made for touch: "Fight" and the moves named here are always red, wherever the cartridge's cursor is. With keys or a
+        # gamepad the red plate has to be the cursor.
+        ("safariIndex: Int? = nil) {", "safariIndex: Int? = nil, chosen: Bool? = nil) {"),
+        ('let hot = main || ["Yes", "Pound", "Scratch", "Tackle"].contains(text)',
+         'let hot = chosen ?? (main || ["Yes", "Pound", "Scratch", "Tackle"].contains(text))'),
+        ('cap.isHidden = secondary || text == "Continue"', 'cap.isHidden = secondary && chosen != true || text == "Continue"'),
+        # The three small options never had a plate, so their words begin where its torn edge is.
+        ("cap.frame = main ? bounds.insetBy(dx: 0, dy: 9) : bounds\n",
+         "cap.frame = main ? bounds.insetBy(dx: 0, dy: 9) : secondary ? CGRect(x: -w * 0.07, y: 0, width: w * 1.04, height: h) : bounds\n"),
+        ("line.isHidden = !secondary\n", "line.isHidden = !secondary || chosen == true\n"),
+        ("      if !k.isHidden {\n        let pp =",
+         "      if !k.isHidden {\n        let chosen = demonstrate || bag != nil || options == [\"Continue\"] || !options.indices.contains(Int(e.cursor)) ? nil : i == Int(e.cursor); let pp ="),
+        ('k.set(options[i], "Auto move")', 'k.set(options[i], "Auto move", chosen: chosen)'),
+        ('"× \\(safari.balls)" : nil, safariIndex: i)', '"× \\(safari.balls)" : nil, safariIndex: i, chosen: chosen)'),
+        ('(quantity == "" ? nil : quantity))\n', '(quantity == "" ? nil : quantity), chosen: chosen)\n'),
+    ],
     "Packages/Emerald/Sources/TransformGroups.swift": [
         # C `long` is 32-bit (Int32) on Windows LLP64 vs 64-bit (Int) on Apple LP64.
         ("TransformRun(start: $0.key, count: Int32($0.value))",
