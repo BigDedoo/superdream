@@ -7549,7 +7549,7 @@
     },
     "windows/INTEGRATION.md": {
       "license": "MIT",
-      "sha256": "941bdf8eaf3146984ee6f15b781fddad10ca71c507b456872fd68f41f6f2e03a",
+      "sha256": "d9b0cf9153d6be378d0996e23b1022554ea0e489343145e4a90d43eb3e86b46e",
       "source": "windows/INTEGRATION.md"
     },
     "windows/README.md": {
@@ -7559,7 +7559,7 @@
     },
     "windows/Shims/AVFAudio/AVAudioEngine.swift": {
       "license": "MIT",
-      "sha256": "833cfef2612f89c6dd8922e932f9be43df723c6df8df9da32b3441e41f283def",
+      "sha256": "b55eb531532c37eb06855d3db4cd8b5a4b3a53bfa3f1e0d1facf327ac184e44b",
       "source": "windows/Shims/AVFAudio/AVAudioEngine.swift"
     },
     "windows/Shims/AVFAudio/AVAudioSession.swift": {
@@ -7689,7 +7689,7 @@
     },
     "windows/Shims/CoreGraphics/native/Canvas.cpp": {
       "license": "MIT",
-      "sha256": "5fb13365f63557b6c41ed30600e4e358a96123ba59932898a988e2b0ec63fd6e",
+      "sha256": "31610a0f69a83fde18eda78503359054fbc07869000fda3cd3bec78a376d8e55",
       "source": "windows/Shims/CoreGraphics/native/Canvas.cpp"
     },
     "windows/Shims/CoreGraphics/native/Internal.h": {
@@ -7714,13 +7714,8 @@
     },
     "windows/Shims/CoreText/Font.swift": {
       "license": "MIT",
-      "sha256": "4eca066f4b254f45d7f8f12df26dedab1b391f1e625088bdb396224cbfb415b8",
+      "sha256": "40eaf8882ec03be4e42fa2e2dff152654956a92499bc79e1d3fae476f923ef6d",
       "source": "windows/Shims/CoreText/Font.swift"
-    },
-    "windows/Shims/CoreText/FontMapping.swift": {
-      "license": "MIT",
-      "sha256": "d64b39c9e33705556936f0952719da861361db2327f901c79f37a550fac3a4a0",
-      "source": "windows/Shims/CoreText/FontMapping.swift"
     },
     "windows/Shims/CoreText/Line.swift": {
       "license": "MIT",
@@ -7834,7 +7829,7 @@
     },
     "windows/Shims/Metal/Commands.swift": {
       "license": "MIT",
-      "sha256": "440506a6a9a1774afc1cece4b9801144d6a2021aa330ce1559c3704b81ff8f68",
+      "sha256": "fe7eea649cd178b0d01df6d1a5c7927159378e2a552d96e33993aab49455bda7",
       "source": "windows/Shims/Metal/Commands.swift"
     },
     "windows/Shims/Metal/Descriptors.swift": {
@@ -7874,12 +7869,12 @@
     },
     "windows/Shims/Metal/Window.swift": {
       "license": "MIT",
-      "sha256": "be06140966322ecc1647028ada235ec8d16c7eb3a6c04a3fdf5d4c31f4a89334",
+      "sha256": "ca2acb04f7901b3649bc303c6edbffee941875b96356138a1f64d1ed079f221d",
       "source": "windows/Shims/Metal/Window.swift"
     },
     "windows/Shims/Metal/include/metalvk.h": {
       "license": "MIT",
-      "sha256": "0874a5cf84b92ed8808def41a1fbd8ead9c788ef3ae78c5fccca5563a5c88995",
+      "sha256": "cfc09974f22b91cded245bc22c1a64b4e7849d82d33e2f6402ccd00e3bf1dff9",
       "source": "windows/Shims/Metal/include/metalvk.h"
     },
     "windows/Shims/Metal/include/module.modulemap": {
@@ -7894,17 +7889,17 @@
     },
     "windows/Shims/Metal/native/astc.cpp": {
       "license": "MIT",
-      "sha256": "91d9bf3d9f2a97d21746cb6181a09e4c65f22842b3ff943901f106a7df74824a",
+      "sha256": "97cba70ce88461bcc0eda5ea3c4daca439c9015f31f36bdbbcc182b5faa9bb9f",
       "source": "windows/Shims/Metal/native/astc.cpp"
     },
     "windows/Shims/Metal/native/core.h": {
       "license": "MIT",
-      "sha256": "0468c0fe6658e4f1605a38b2e8104214e85cc467bbfa94c498cb8ab1296ae23f",
+      "sha256": "a27311054b1a921ac2ffca6b0b3ba93767967f1a43462d565ee05fcfd18889c3",
       "source": "windows/Shims/Metal/native/core.h"
     },
     "windows/Shims/Metal/native/device.cpp": {
       "license": "MIT",
-      "sha256": "32e791ed9f75718784b722fc82db96a5761306ceab4aa9b791809a34476a6f2e",
+      "sha256": "b53a82bef98023bec83382d140d0d4c12603445d9f5b2c99ce0c693f53871cdd",
       "source": "windows/Shims/Metal/native/device.cpp"
     },
     "windows/Shims/Metal/native/encoder.cpp": {
@@ -7922,24 +7917,14 @@
       "sha256": "485513cc737470b04cd827b9d5a9332ea33981bae788cfdece2b624f6cccef21",
       "source": "windows/Shims/Metal/native/pipeline.cpp"
     },
-    "windows/Shims/Metal/native/platform.cpp": {
-      "license": "MIT",
-      "sha256": "2a0be40b4fc4d26ee0b812ff94ba9df20d01cbeb2ed4f08525d6762126bf3fb4",
-      "source": "windows/Shims/Metal/native/platform.cpp"
-    },
-    "windows/Shims/Metal/native/platform.h": {
-      "license": "MIT",
-      "sha256": "07e0390376f5e9c75ef91d8d21c7a8f5135cbe00db3399d3bc6f00774bf944f3",
-      "source": "windows/Shims/Metal/native/platform.h"
-    },
     "windows/Shims/Metal/native/resources.cpp": {
       "license": "MIT",
-      "sha256": "608c03d0c4754c397dd77a71571f6b5dd130064f9613c52f23ed373e686269d9",
+      "sha256": "8092099534e7a5994b7cce954e360a3cae978a4845a4cb4912bdd472daac081a",
       "source": "windows/Shims/Metal/native/resources.cpp"
     },
     "windows/Shims/Metal/native/window.cpp": {
       "license": "MIT",
-      "sha256": "98885341db5caaec187f87545373dee22d8cd81477c697926ddba0c74bd1f710",
+      "sha256": "a9fb43d7bf8c1790dea59e6d5b45ff84cfcbb7dc4411d780ee18d149230c1ec1",
       "source": "windows/Shims/Metal/native/window.cpp"
     },
     "windows/Shims/Metal/tests/Drawing.swift": {
@@ -7954,23 +7939,18 @@
     },
     "windows/Shims/Metal/tests/Live.swift": {
       "license": "MIT",
-      "sha256": "d5eae5599b60aa4b03a76266f7aaec1b287aa58c7b8d409a5863bf989191a65f",
+      "sha256": "db83d070c106c49cd28314426a3364a109ffb4190120e3e665996135122a403b",
       "source": "windows/Shims/Metal/tests/Live.swift"
     },
     "windows/Shims/Metal/tests/Memory.swift": {
       "license": "MIT",
-      "sha256": "398e51fa6942f67d54fed3afbf4daefb43a8285321079f0aa7b680abe3f10a40",
+      "sha256": "489b67bd4482936c8bd91760499217175d95739c3833e5fcc800b1c0499632b3",
       "source": "windows/Shims/Metal/tests/Memory.swift"
     },
     "windows/Shims/Metal/tests/Support.swift": {
       "license": "MIT",
-      "sha256": "13e0b3f53aa009cfc02a46aa7524ea96b4932e2c8ec22f203393f498bee3d5bb",
+      "sha256": "4e1002df76f619906c252b33c8a10df47cbe44659641b036d4c75cfd38727ecb",
       "source": "windows/Shims/Metal/tests/Support.swift"
-    },
-    "windows/Shims/Metal/tests/Window.swift": {
-      "license": "MIT",
-      "sha256": "ec27e79aed50c35d9cd1a64b456d115b6a3cb27a384679ad88c5da211dd54071",
-      "source": "windows/Shims/Metal/tests/Window.swift"
     },
     "windows/Shims/Metal/tests/astc.py": {
       "license": "MIT",
@@ -7979,7 +7959,7 @@
     },
     "windows/Shims/Metal/tests/build.py": {
       "license": "MIT",
-      "sha256": "97b4cc13d75dc80ae0266bbd02d9b14a36427c75a122a1c042f60ba4f87e56e4",
+      "sha256": "16f7b7f7442ce405f39fadcdf12bd9d8ef39d97acf79ee5064ecac226d1b235f",
       "source": "windows/Shims/Metal/tests/build.py"
     },
     "windows/Shims/Metal/tests/main.swift": {
@@ -8082,11 +8062,6 @@
       "sha256": "8fc6a4c316379bbdead3c752d59d573a32a0f2dd6749e9fcb86ef1619b6298ed",
       "source": "windows/Shims/Metal/tests/shaders/volumeFragment.frag"
     },
-    "windows/Shims/Metal/tests/testshaders.py": {
-      "license": "MIT",
-      "sha256": "70f44fb8731ca8804a8426b09486c4220c484b93ebbf7ca67467e26d7b4df101",
-      "source": "windows/Shims/Metal/tests/testshaders.py"
-    },
     "windows/Shims/MetalKit/TextureLoader.swift": {
       "license": "MIT",
       "sha256": "7beb89b0a0e85f73ace75da3b1cf0b4f97411df57cd455c90ef6d5a5aac2331e",
@@ -8154,7 +8129,7 @@
     },
     "windows/Shims/QuartzCore/Timing.swift": {
       "license": "MIT",
-      "sha256": "6210464c7baa5a22571d4f5c43ee7f728b8914375438f65f824ab305dcbbff84",
+      "sha256": "bb267fad00430766c95b556c0ad9df6a42b247486a60dc8d0cad8bea1720729d",
       "source": "windows/Shims/QuartzCore/Timing.swift"
     },
     "windows/Shims/QuartzCore/Transform3D.swift": {
@@ -8259,7 +8234,7 @@
     },
     "windows/Shims/UIKit/UIText.swift": {
       "license": "MIT",
-      "sha256": "508fa7f1c76dedf5a6cdc69b7234fd4e26e308d9667e28f55e2cd88644396fb0",
+      "sha256": "ed2e137d4ddc0940929fbff716e1b158aa6a64c1ea9c0d19c2f86b922c6b018a",
       "source": "windows/Shims/UIKit/UIText.swift"
     },
     "windows/Shims/UIKit/UITraits.swift": {
@@ -8294,7 +8269,7 @@
     },
     "windows/Shims/UIKit/tests/Behaviour.swift": {
       "license": "MIT",
-      "sha256": "dbc3346b74f97e34f9919fb3b6abece9487dbe734a012af1e3d25a529d17496a",
+      "sha256": "8a179700e51a6ccde0c9a07b200bf38a5b96d30f3cec5fe9e71f5d4fed23cfd9",
       "source": "windows/Shims/UIKit/tests/Behaviour.swift"
     },
     "windows/Shims/UIKit/tests/Pictures.swift": {

@@ -279,4 +279,27 @@ private func pixel(_ image: CGImage, x: Int, y: Int) -> (r: UInt8, g: UInt8, b: 
     check(zip(linear, plain).allSatisfy { abs($0 - $1) <= 4 }, "linear gradient at the edge of a clip: \(linear), not \(plain)")
     check(zip(radial, plain).allSatisfy { abs($0 - $1) <= 4 }, "radial gradient at the edge of a clip: \(radial), not \(plain)")
   }
+
+  // 10. A label takes the same words again, with attributes that are other objects (DialogueHUD.swift:265).
+  do {
+    func line(_ colour: CGFloat, _ size: CGFloat = 15, name: Int = 0) -> NSAttributedString {
+      let t = NSMutableAttributedString(string: "MOM: Hello", attributes: [
+        .foregroundColor: UIColor(red: colour, green: 0, blue: 0, alpha: 1), .font: UIFont.systemFont(ofSize: size)])
+      if name > 0 { t.addAttribute(.foregroundColor, value: UIColor(red: 0, green: 1, blue: 0, alpha: 1), range: NSRange(location: 0, length: name)) }
+      return t
+    }
+    let label = UILabel()
+    /// Whether the label took the text for a new one.
+    func changed(_ t: NSAttributedString) -> Bool {
+      let old = label.attributedText
+      label.attributedText = t
+      return label.attributedText !== old
+    }
+    label.attributedText = line(1)
+    check(!changed(line(1)), "equal attributes in other objects")
+    check(changed(line(0.5)), "another colour")
+    check(changed(line(0.5, 16)), "another font")
+    check(changed(line(0.5, 16, name: 4)) && !changed(line(0.5, 16, name: 4)) && changed(line(0.5, 16, name: 3)), "other runs")
+    check(changed(NSAttributedString(string: "MOM: Hello")) && changed(NSAttributedString(string: "")), "without attributes, and empty")
+  }
 }
