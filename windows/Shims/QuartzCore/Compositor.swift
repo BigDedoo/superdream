@@ -1,6 +1,6 @@
 import Foundation
 
-/// Matches Draw in shaders/Compositor.slang.
+/// Matches Draw in shaders/Compositor.glsl.
 private struct DrawBlock {
   var m0 = SIMD4<Float>(), m1 = SIMD4<Float>(), m2 = SIMD4<Float>()
   var region = SIMD4<Float>()

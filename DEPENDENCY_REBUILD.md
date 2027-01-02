@@ -50,7 +50,7 @@ and [build details](ios/Console/DISTRIBUTION.md).
 
 On 64-bit Windows, `windows/setup.py` downloads, verifies and extracts the pinned
 Windows dependencies — including the same mGBA 0.10.5 archive (with inih and
-blip_buf), SDL3 3.4.22, zlib 1.3.1, Brotli 1.2.0, LZFSE 1.0 and Slang — under
+blip_buf), SDL3 3.4.22, zlib 1.3.1, Brotli 1.2.0 and LZFSE 1.0 — under
 `.local/windows/`, and builds the static mGBA library with CMake and MSVC.
 `windows/draco.py` reuses the pinned version, checksum and local attribute limits
 from `ios/Tools/draco.py` for the optional mesh decoder.

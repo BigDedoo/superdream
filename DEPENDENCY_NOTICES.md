@@ -65,7 +65,6 @@ The Windows port links the same mGBA 0.10.5 (including inih and blip_buf 1.1.0) 
 - **LZFSE 1.0** · Copyright (c) 2015-2016, Apple Inc. [BSD-3-Clause](notices/lzfse-BSD-3-Clause.txt). Compiled into the Windows `Compression` shim.
 - **zlib 1.3.1** · Copyright (C) 1995-2024 Jean-loup Gailly and Mark Adler (upstream `LICENSE` carries 1995-2022). [zlib License](notices/zlib-Zlib.txt). Compiled into the Windows `zlib` and `Compression` shims. `zlib.h` marks one local alteration (`__asm__("sd_zlib_crc32")` on `crc32`) to avoid a static-link symbol collision with mGBA's `crc32`.
 - **TweetNaCl 20140427 (Ed25519)** · Public domain (Daniel J. Bernstein, Bernard van Gastel, Wesley Janssen, Tanja Lange, Peter Schwabe, Sjaak Smetsers). Field and group arithmetic in `windows/CartridgeUI/native/ed25519.c`, paired with Windows CNG SHA-512.
-- **Slang** · [Apache-2.0 with LLVM Exception](notices/slang-Apache-2.0.txt). Build-time shader compiler (`slangc`) for `windows/Shims/QuartzCore/shaders/Compositor.slang`; not linked into or redistributed with the runtime binaries.
 - **Platform and toolchain components** · Vulkan SDK headers and shader tools (`glslangValidator`, `spirv-opt`, `spirv-val`, Apache-2.0 / MIT per SDK component), Swift Windows runtime and Foundation (Apache-2.0 with Runtime Library Exception), and Microsoft Visual C++ Redistributable DLLs (Microsoft Software License Terms). Standalone bundles created by `windows/package.py` include the required runtime DLLs and notices.
 
 ### Verifying the Windows accompanying texts
@@ -78,4 +77,3 @@ The files below use LF line endings and preserve the upstream license texts from
 | [brotli-MIT.txt](notices/brotli-MIT.txt) | Brotli 1.2.0 `LICENSE` | `3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94` |
 | [lzfse-BSD-3-Clause.txt](notices/lzfse-BSD-3-Clause.txt) | LZFSE 1.0 `LICENSE` | `2a20082c2219edbbdb2e862a0566ba4f762a564ade7c04b09250ae4464bc4b32` |
 | [zlib-Zlib.txt](notices/zlib-Zlib.txt) | zlib 1.3.1 `LICENSE` | `845efc77857d485d91fb3e0b884aaa929368c717ae8186b66fe1ed2495753243` |
-| [slang-Apache-2.0.txt](notices/slang-Apache-2.0.txt) | Slang `LICENSE` (LF) | `b738d98b7725414b534c119ac66126876b8cbd40aa8ae48210db190714b81670` |

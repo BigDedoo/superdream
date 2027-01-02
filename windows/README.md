@@ -23,7 +23,7 @@ python windows/shaders/build.py             # compiles Metal shaders and the com
 python windows/package.py --zip             # builds a standalone folder and ZIP
 ```
 
-`windows/setup.py` downloads and verifies the pinned mGBA, SDL3, zlib, Brotli, LZFSE and Slang dependencies into
+`windows/setup.py` downloads and verifies the pinned mGBA, SDL3, zlib, Brotli and LZFSE dependencies into
 `.local/windows/`. `SD_OUT` selects an alternate build directory. `package.py` converts the handheld HEIC photographs to
 PNG and needs Pillow and `pillow-heif` (`python -m pip install pillow pillow-heif`).
 

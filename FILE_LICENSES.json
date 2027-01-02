@@ -39,12 +39,12 @@
     },
     "DEPENDENCY_NOTICES.md": {
       "license": "MIT",
-      "sha256": "d43751b26f98c269eb0ab0375392e29a3067556c9f6617ecf5480d0fe19d4548",
+      "sha256": "2c4d576d51a04b46a94dd793a251944bda261a4a9025221e0ff5e7da48816b75",
       "source": "tools/release/DEPENDENCY_NOTICES.md"
     },
     "DEPENDENCY_REBUILD.md": {
       "license": "MIT",
-      "sha256": "db9018b015efc8717068d44fb66d476660f48a0a53b0fa1db310a91ba0b91ef4",
+      "sha256": "cf780462de5e2befdf97b65723acd6a5d747ab6b521eeefd6636d1c229231e8e",
       "source": "tools/licensing/REBUILD.md"
     },
     "LICENSE": {
@@ -84,7 +84,7 @@
     },
     "THIRD_PARTY_NOTICES.md": {
       "license": "MIT",
-      "sha256": "d25a7ebda7950b68a4524b614a73fe381aafdb0ad115c75a58b781c573a3d530",
+      "sha256": "fd09fa040575d1b510d6cfdd66c8595c829a2eac44b999d9d293e295c49f4797",
       "source": "THIRD_PARTY_NOTICES.md"
     },
     "TRADEMARKS.md": {
@@ -5532,11 +5532,6 @@
       "sha256": "1c040b8271b37e5076359f8fd54240e371114112924d2df81ef87c7d6a1dfdfd",
       "source": "notices/sdl3-Zlib.txt"
     },
-    "notices/slang-Apache-2.0.txt": {
-      "license": "Apache-2.0",
-      "sha256": "b738d98b7725414b534c119ac66126876b8cbd40aa8ae48210db190714b81670",
-      "source": "notices/slang-Apache-2.0.txt"
-    },
     "notices/zlib-Zlib.txt": {
       "license": "Zlib",
       "sha256": "845efc77857d485d91fb3e0b884aaa929368c717ae8186b66fe1ed2495753243",
@@ -7549,12 +7544,12 @@
     },
     "windows/INTEGRATION.md": {
       "license": "MIT",
-      "sha256": "d9b0cf9153d6be378d0996e23b1022554ea0e489343145e4a90d43eb3e86b46e",
+      "sha256": "a0b84f6f94a3061234646b9dd7b4a6e1ced8f8a5f7371f0afb6b9c11bf78c7ee",
       "source": "windows/INTEGRATION.md"
     },
     "windows/README.md": {
       "license": "MIT",
-      "sha256": "ec37c832e5075e98e5db483b37c13ce6e4cf8fbe87cc9bdeb98ebf250af835b2",
+      "sha256": "d2834ad575a7307814072d51af64fe282a4252774260977b75a9287d4f316efe",
       "source": "windows/README.md"
     },
     "windows/Shims/AVFAudio/AVAudioEngine.swift": {
@@ -8094,7 +8089,7 @@
     },
     "windows/Shims/QuartzCore/Compositor.swift": {
       "license": "MIT",
-      "sha256": "8fc3994f71d15944e18f966114888218c9e6bbcaafe2f82e9e586456cc84beda",
+      "sha256": "6ac3d0203f0835930a25469eec269c0ce055558571fd1b341c58b60f73f8d18f",
       "source": "windows/Shims/QuartzCore/Compositor.swift"
     },
     "windows/Shims/QuartzCore/Layer.swift": {
@@ -8147,20 +8142,15 @@
       "sha256": "dff8a532c3fd6dabac35377c9f36d7b1b9072ca8ba0b2ca9b92d6a6efcaee5db",
       "source": "windows/Shims/QuartzCore/deps.txt"
     },
+    "windows/Shims/QuartzCore/shaders/Compositor.glsl": {
+      "license": "MIT",
+      "sha256": "a99c83a7fc52623b87427c58a6cda7cfa2fea41b187fe0d39853e4b64034e629",
+      "source": "windows/Shims/QuartzCore/shaders/Compositor.glsl"
+    },
     "windows/Shims/QuartzCore/shaders/Compositor.json": {
       "license": "MIT",
       "sha256": "e1d7730dda8642190f263410097a6694d99f5cf5f3d24d6b206b770646ecd1c7",
       "source": "windows/Shims/QuartzCore/shaders/Compositor.json"
-    },
-    "windows/Shims/QuartzCore/shaders/Compositor.slang": {
-      "license": "MIT",
-      "sha256": "17dcfa45c5ea003e9f0bcd2225f5ec2bb93f3c200c187ec1b94a016e75f1f6bf",
-      "source": "windows/Shims/QuartzCore/shaders/Compositor.slang"
-    },
-    "windows/Shims/QuartzCore/shaders/build_shaders.py": {
-      "license": "MIT",
-      "sha256": "ec5735dcc525177156f5a4ca4d73865fd96c71999a9e44e38d30c8a72708eee2",
-      "source": "windows/Shims/QuartzCore/shaders/build_shaders.py"
     },
     "windows/Shims/UIKit/ConstraintSolver.swift": {
       "license": "MIT",
@@ -8484,12 +8474,12 @@
     },
     "windows/setup.py": {
       "license": "MIT",
-      "sha256": "cbd18c4bd535c5f83a6dc31c71ee82990ccbd2266dbe9b5a0dc1251faa7650d7",
+      "sha256": "966954eff8a80e1abc7552075383424cafa9aab4a1806467d4ac4138e2e734dd",
       "source": "windows/setup.py"
     },
     "windows/shaders/build.py": {
       "license": "MIT",
-      "sha256": "17c46a763b0bae6714263f9ab620a6b70df32ab087140a215159264e8449ca45",
+      "sha256": "fb46f3b55e73ed18363728b3015fcb15d0ad6b62b151f7ee888d3788eb80cb58",
       "source": "windows/shaders/build.py"
     },
     "windows/shaders/include/metal_atomic": {
@@ -8619,22 +8609,22 @@
     },
     "windows/shaders/tests/cpu_stdlib.py": {
       "license": "MIT",
-      "sha256": "15a1839bff8c37b0524923aca446c089d15677ab3e27e9c5aa24aae679dfba4b",
+      "sha256": "3fa9a7a5eea66efadebefb69a8fa91f310d34cd1b891d91941d7540378951c4c",
       "source": "windows/shaders/tests/cpu_stdlib.py"
     },
     "windows/shaders/tests/gpu.py": {
       "license": "MIT",
-      "sha256": "7954af320188cc842e490e0dc2ffa620d4f431ea33dca30ee9e6dd98b420abad",
+      "sha256": "37e2b7e457a00a8157f3cff16040f2d26c8cb69ffb472d9c049edcb50dccec71",
       "source": "windows/shaders/tests/gpu.py"
     },
     "windows/shaders/tests/pipelines.py": {
       "license": "MIT",
-      "sha256": "78ff0e147def754e16844f9610fdf0013d74e2c2c6ef26eb351ec5e790cff300",
+      "sha256": "ddd6057d81fad194aaaf1b2cba33477b1a4111f44781ad33b47d7a12e37cdb45",
       "source": "windows/shaders/tests/pipelines.py"
     },
     "windows/shaders/tests/run.py": {
       "license": "MIT",
-      "sha256": "22bf6b841bec497762599540da0b388408b7aaecb512d28f10f58a5d6568c9d0",
+      "sha256": "7210b9155754e282c49980377d6950894859a617e685007f93128cc1d0cd6732",
       "source": "windows/shaders/tests/run.py"
     },
     "windows/transform.py": {

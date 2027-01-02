@@ -8,6 +8,11 @@ import itertools, re
 HEAD = r'''#pragma once
 // no <cmath>: its global overloads would compete with Metal's
 #include <type_traits>
+#ifdef _WIN32
+#define EXPORT __declspec(dllexport)
+#else
+#define EXPORT
+#endif
 #define constant const
 #define device
 #define thread
@@ -16,7 +21,7 @@ HEAD = r'''#pragma once
 #define fragment
 // Set to a few ulp by run.py to see what a differently rounded product does to fract() and dot(), the core of every hash,
 // and, in half precision, to a division, for which Vulkan allows 2.5 ulp
-extern "C" __declspec(dllexport) float jitter = 0;
+extern "C" EXPORT float jitter = 0;
 namespace metal {
 typedef unsigned char uchar; typedef unsigned short ushort; typedef unsigned int uint; typedef _Float16 half;
 template <class T> constexpr bool num = std::is_arithmetic_v<T> || std::is_same_v<T, half> || std::is_enum_v<T>;

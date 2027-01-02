@@ -31,7 +31,6 @@ Windows builds use the same pinned mGBA 0.10.5 (with inih and blip_buf 1.1.0) an
 | [zlib 1.3.1](https://github.com/madler/zlib/tree/v1.3.1) | [zlib](notices/zlib-Zlib.txt) | Deflate compression and decompression in the Windows `zlib` and `Compression` shims. `zlib.h` carries a single marked linker-symbol alteration renaming `crc32` to `sd_zlib_crc32` so it does not collide with mGBA's `crc32`. |
 | TweetNaCl-derived Ed25519 verification | Public domain | Field and group arithmetic in `windows/CartridgeUI/native/ed25519.c` (following TweetNaCl 20140427, paired with Windows CNG SHA-512) for verifying signed pack catalogs. |
 | [Vulkan SDK and headers](https://vulkan.lunarg.com/) | Apache-2.0 / MIT (per SDK component) | Vulkan 1.3 C headers at compile time and `glslangValidator`, `spirv-opt`, and `spirv-val` during shader builds. At runtime the app loads `vulkan-1.dll` from the installed GPU driver. |
-| [Slang](https://github.com/shader-slang/slang) | [Apache-2.0 with LLVM Exception](notices/slang-Apache-2.0.txt) | Build-time shader compiler (`slangc`) used to compile `windows/Shims/QuartzCore/shaders/Compositor.slang` to SPIR-V. Not linked into or redistributed with the executables. |
 | Swift for Windows runtime and Foundation | Apache-2.0 with Runtime Library Exception | Supplied by the Swift Windows toolchain; runtime DLLs are bundled in standalone Windows packages. |
 | Microsoft Visual C++ Redistributable | Microsoft Software License Terms | MSVC C/C++ runtime DLLs bundled in standalone Windows packages alongside the executables. |
 

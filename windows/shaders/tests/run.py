@@ -1,6 +1,7 @@
 """Checks the shader compiler against a CPU reference and Metal's rasterization conventions.
 
   python windows/shaders/tests/run.py [case...] [--no-opt] [--validate]      (needs `pip install vulkan numpy`)
+  SD_GPU=part-of-a-name chooses the GPU
 
 Each kernel in cases/*.metal is compiled twice from the same preprocessed text: by the translator to SPIR-V, run on
 the GPU, and by clang as C++ with the small metal_stdlib of cpu_stdlib.py, run on the CPU. Results must agree to 2e-3, or to
@@ -14,7 +15,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent), str(HERE.parents[1])]
 import build                    # noqa: E402  windows/shaders/build.py
 import cpu_stdlib               # noqa: E402
-from gpu import Gpu, vk         # noqa: E402
+from gpu import Gpu, use_layers # noqa: E402
 
 WORK = build.WORK / "tests"
 THREADS = 1024
@@ -22,7 +23,8 @@ SIZES = {"Wide": 176, "Vertex": 20}
 
 
 def environment():
-    """MSVC headers for clang, from .local/windows/env.cmd."""
+    """MSVC headers for clang on Windows, from .local/windows/env.cmd. Elsewhere clang finds its own."""
+    if not build.WINDOWS: return None
     cache = WORK / "env.json"
     env_cmd = build.LOCAL / "env.cmd"
     if not env_cmd.is_file():
@@ -31,6 +33,17 @@ def environment():
         text = subprocess.run(f'"{env_cmd}" set', shell=True, capture_output=True, text=True, errors="replace").stdout
         cache.write_text(json.dumps(dict(l.split("=", 1) for l in text.splitlines() if "=" in l)))
     return json.loads(cache.read_text())
+
+
+def open_library(path):
+    """The reference may call functions of other files that no kernel here reaches, so they are missing.
+    Windows is told to accept that by the linker. Elsewhere they must be looked up when called, but ctypes always looks up all at once."""
+    if build.WINDOWS: return ctypes.CDLL(str(path))
+    system = ctypes.CDLL(None)
+    system.dlopen.restype, system.dlopen.argtypes, system.dlerror.restype = ctypes.c_void_p, [ctypes.c_char_p, ctypes.c_int], ctypes.c_char_p
+    handle = system.dlopen(os.fsencode(path), os.RTLD_LAZY)
+    if not handle: sys.exit(system.dlerror().decode())
+    return ctypes.CDLL(str(path), handle=handle)
 
 
 def cpu_library(name, text, kernels):
@@ -44,15 +57,16 @@ def cpu_library(name, text, kernels):
     # T is deduced as float3 from a swizzle in Metal, here it would be the swizzle type
     text = text.replace("twice(A.xyz)", "twice(+A.xyz)").replace("twice(in[id * 4].xyz)", "twice(+in[id * 4].xyz)")
     source = [cpu_stdlib.header(text), "\nusing namespace metal;\n", text, "\nstruct Any { void *p; template <class T> operator T *() const { return (T *)p; } template <class T, class = std::enable_if_t<!std::is_pointer_v<T>>> operator T &() const { return *(T *)p; } };\n"]
-    for k in kernels: source.append(f'extern "C" __declspec(dllexport) void run_{k}(void *a, void *b, void *c, void *d, unsigned n) {{ for (unsigned i = 0; i < n; i++) {k}(Any{{a}}, Any{{b}}, Any{{c}}, Any{{d}}, i); }}\n')
+    for k in kernels: source.append(f'extern "C" EXPORT void run_{k}(void *a, void *b, void *c, void *d, unsigned n) {{ for (unsigned i = 0; i < n; i++) {k}(Any{{a}}, Any{{b}}, Any{{c}}, Any{{d}}, i); }}\n')
     path, libraries = WORK / f"{name}.cpp", []
     path.write_text("".join(source), encoding="utf-8")
     for kind, flags in (("plain", ["-ffp-contract=off"]), ("fused", ["-mfma", "-ffp-contract=fast"])):
-        dll = WORK / f"{name}_{kind}.dll"           # /FORCE: functions of other files that no kernel here calls may be missing
+        library = WORK / f"{name}_{kind}{'.dll' if build.WINDOWS else '.so'}"
+        system = ["-Wl,/FORCE:UNRESOLVED"] if build.WINDOWS else ["-fPIC", "-Wl,-z,lazy"]       # see open_library
         p = subprocess.run([build.clang(), "-shared", "-O1", "-mf16c", "-std=c++20", *flags, "-Xclang", "-cl-single-precision-constant", "-w", "-Wno-user-defined-literals",
-                            str(path), "-Wl,/FORCE:UNRESOLVED", "-o", str(dll)], capture_output=True, text=True, env=environment(), timeout=300)
+                            str(path), *system, "-o", str(library)], capture_output=True, text=True, env=environment(), timeout=300)
         if p.returncode: sys.exit(f"reference compile of {name} failed\n" + "\n".join(l for l in (p.stdout + p.stderr).splitlines() if "error" in l or "unresolved" in l)[:6000])
-        libraries.append(ctypes.CDLL(str(dll)))
+        libraries.append(open_library(library))
     return libraries
 
 
@@ -157,7 +171,7 @@ def raster_tests(gpu, optimize):
 if __name__ == "__main__":
     for d in (WORK, build.WORK / "glsl", build.WORK / "cache"): d.mkdir(parents=True, exist_ok=True)
     optimize = "--no-opt" not in sys.argv
-    os.environ["VK_LAYER_PATH"] = str(build.vulkan_bin())
+    use_layers(build.vulkan_bin())
     gpu = Gpu("--validate" in sys.argv)
     bad = compute_tests(gpu, optimize) + raster_tests(gpu, optimize)
     for m in dict.fromkeys(gpu.messages): print("validation:", m[:700])

@@ -1,8 +1,24 @@
-"""Headless Vulkan: runs compute shaders and small offscreen draws that follow the port's GPU contract."""
-import struct
+"""Headless Vulkan: runs compute shaders and small offscreen draws that follow the port's GPU contract.
+
+SD_GPU chooses a GPU by part of its name. Without it, the first discrete one is used, or else the first."""
+import os, struct
 import vulkan as vk
 
 BUFFER_ADDRESS, MEMORY_ADDRESS = 0x20000, 2      # VK_BUFFER_USAGE_ and VK_MEMORY_ALLOCATE_ DEVICE_ADDRESS bits, missing in the package
+
+
+def use_layers(folder):
+    """Takes the validation layer from an SDK folder that holds it, as on Windows. Otherwise the loader looks in the system's places."""
+    if (folder / "VkLayer_khronos_validation.json").is_file(): os.environ["VK_LAYER_PATH"] = str(folder)
+
+
+def choose(instance):
+    found = [(d, vk.vkGetPhysicalDeviceProperties(d)) for d in vk.vkEnumeratePhysicalDevices(instance)]
+    if wanted := os.environ.get("SD_GPU"):
+        names = ", ".join(p.deviceName for _, p in found)
+        found = [(d, p) for d, p in found if wanted.lower() in p.deviceName.lower()]
+        if not found: raise SystemExit(f"SD_GPU: no GPU is called {wanted!r}. Found: {names}")
+    return next((d for d, p in found if p.deviceType == vk.VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU), found[0][0])
 
 
 class Gpu:
@@ -18,8 +34,7 @@ class Gpu:
             info = vk.VkDebugUtilsMessengerCreateInfoEXT(messageSeverity=vk.VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT | vk.VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT,
                                                          messageType=vk.VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT, pfnUserCallback=self.heard)
             self.messenger = vk.vkGetInstanceProcAddr(self.instance, "vkCreateDebugUtilsMessengerEXT")(self.instance, info, None)
-        self.physical = next((d for d in vk.vkEnumeratePhysicalDevices(self.instance)
-                              if vk.vkGetPhysicalDeviceProperties(d).deviceType == vk.VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU), None) or vk.vkEnumeratePhysicalDevices(self.instance)[0]
+        self.physical = choose(self.instance)
         self.name = vk.vkGetPhysicalDeviceProperties(self.physical).deviceName
         families = vk.vkGetPhysicalDeviceQueueFamilyProperties(self.physical)
         family = next(i for i, f in enumerate(families) if f.queueFlags & vk.VK_QUEUE_GRAPHICS_BIT and f.queueFlags & vk.VK_QUEUE_COMPUTE_BIT)
