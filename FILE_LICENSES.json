@@ -164,7 +164,7 @@
     },
     "ios/Console/ConsoleController.swift": {
       "license": "MIT",
-      "sha256": "4f836509f1627076b954a067be195f514ab716e3091f1b1ca504e18030664cb7",
+      "sha256": "20efdb6505cfacc17c9adb223c656f17f89fff44409d14c06b573b6c6592af70",
       "source": "ios/Console/ConsoleController.swift"
     },
     "ios/Console/ContentStore.swift": {
@@ -1054,7 +1054,7 @@
     },
     "ios/Console/Library/SaveBackup.swift": {
       "license": "MIT",
-      "sha256": "897e6579793f4b2382488462b908e2809e50b5cd4c617b2929d7d5055348526b",
+      "sha256": "277918b982d2a2ecdeb6d1e38d2e7c43132d04ffd143ee799d52ed5ea8752a2a",
       "source": "ios/Console/Library/SaveBackup.swift"
     },
     "ios/Console/Main.swift": {
@@ -5274,12 +5274,12 @@
     },
     "ios/Platform/Core/GameCore.h": {
       "license": "MIT",
-      "sha256": "3f18b88dbdc2633705f6ac7f6a1a5c53433f34404cba5a11aeec361db9e0c68d",
+      "sha256": "b9379a1c090eea2ccbb0625fa69b11b2f8c5ddf284337b48b907aa695a3952d6",
       "source": "ios/Platform/Core/GameCore.h"
     },
     "ios/Platform/Core/GameDriver.h": {
       "license": "MIT",
-      "sha256": "0dd3fcfae64c54ac33991148816b16d9127241ac961fba4c075ce0d0eff2864b",
+      "sha256": "e942eb55eecadcd3fb077712c24a8457be120833e32b0193457fcf53aeea9363",
       "source": "ios/Platform/Core/GameDriver.h"
     },
     "ios/Platform/Core/GameRead.h": {
@@ -5324,7 +5324,7 @@
     },
     "ios/Platform/Host/Player.swift": {
       "license": "MIT",
-      "sha256": "74c86bff7e4e294d4c270f14a97a351fab8c7cf513f0e357e220db4b57086260",
+      "sha256": "ce1fe0dd6d152e01e206a5bcd5f97584956cf9ca72ea54c0466f61b81f752755",
       "source": "ios/Platform/Host/Player.swift"
     },
     "ios/Rendering/Meadow/Meadow.h": {
@@ -5426,6 +5426,11 @@
       "license": "MIT",
       "sha256": "281e3b1e3eedd1eba06a38187e3e8ef8fecfe069ecdeb7c0e5c973858cc3ddb8",
       "source": "ios/Tests/SessionProbe.swift"
+    },
+    "ios/Tests/test_autosaves.py": {
+      "license": "MIT",
+      "sha256": "918707d9b03ece379c4e34bb35ac04dbb4d3e3e8d8aab0a8e4742984dfde83cd",
+      "source": "ios/Tests/test_autosaves.py"
     },
     "ios/Tests/test_content_store.py": {
       "license": "MIT",
