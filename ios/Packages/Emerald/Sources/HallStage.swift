@@ -465,6 +465,7 @@ struct HallCast {
 // Per-joint victory idles in bind space. Salute on the actual cry, ease
 // into a group portrait, and keep offset wing, tail and ear follow-through.
 private func hallRig(_ mesh: EvolutionMesh, time t: Float, salute: Float) -> [simd_float4x4] {
+  if let motion = mesh.bodyMotion { return motion.palette(BodyClock(time: t)) }
   var result = [simd_float4x4]()
   for (i, joint) in mesh.joints.enumerated() {
     let side: Float = joint.name.hasPrefix("L") ? 1 : -1

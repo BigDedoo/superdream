@@ -64,6 +64,7 @@ final class EvolutionActor {
 
   private func acted(_ mesh: EvolutionMesh, _ act: EvolutionAct) -> [simd_float4x4] {
     guard !mesh.joints.isEmpty else { return [matrix_identity_float4x4] }
+    if let motion = mesh.bodyMotion { return motion.palette(BodyClock(time: Float(act.tick) / 60)) }
     let id = Int32(mesh.species)
     event.ally.species = id
     event.ally.hp = 1
@@ -77,8 +78,6 @@ final class EvolutionActor {
     } else if let cry = act.cry, cry > 0 {
       event.beat = BattleBeat(move: .growl, side: 1, age: cry)
     }
-    // A replacement body can have entirely different pivots and joint order.
-    // Route it through the same joint-name solver as the battle renderer.
     if mesh.usesPackRig {
       let palette = AppearanceMotion(mesh.joints).palette(event, side: 1)
       return mesh.oneFace(act.leap == nil ? palette : home(palette, mesh))

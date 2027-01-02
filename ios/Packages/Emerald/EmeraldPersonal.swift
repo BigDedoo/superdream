@@ -12,7 +12,7 @@ nonisolated struct EmeraldPersonal: PersonalArtwork {
   private let assignments: PersonalModelNames
   private let roster: [String: String]
   let slots: [PersonalSlot]
-  let version = "personal-5"
+  let version = "personal-6"
 
   private struct Entry: Decodable, Sendable {
     let key: String
@@ -117,6 +117,8 @@ nonisolated struct EmeraldPersonal: PersonalArtwork {
       let report: MotionReport?
       if personal && pack.joints == 0 {
         report = MotionReport(.staticPose, note: "Uses your model in its original pose.")
+      } else if personal && pack.movesByName {
+        report = MotionReport(.partial, note: "Plays the shared battle motion. Expressions can vary.")
       } else if personal && PersonalMotion.expected[pack.species] == pack.joints {
         report = MotionReport(
           .partial, note: "Battle motion is supported. Expressions and painted details can vary.")

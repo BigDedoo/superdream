@@ -189,6 +189,8 @@ struct EvolutionMesh {
   let stature: Float
   let rescue: Bool
   let usesPackRig: Bool
+  let movesByName: Bool
+  let bodyMotion: BodyMotion?
   let scale: Float
 
   init(_ device: MTLDevice, root: URL, species: Int, shiny: Bool,
@@ -202,10 +204,11 @@ struct EvolutionMesh {
     let scene = try JSONDecoder().decode(Scene.self, from: Data(
       contentsOf: dir.appendingPathComponent("scene.json")))
     // A dex pack names its geometry channel. It is the species number only by chance.
-    struct Label: Decodable { let actor, heightDm: Int; let source: String? }
+    struct Label: Decodable { let actor, heightDm: Int; let source, motion: String? }
     let label = try? JSONDecoder().decode(Label.self, from: Data(
       contentsOf: (useRescue ? root.appendingPathComponent("dex/\(key)") : dir).appendingPathComponent("manifest.json")))
     usesPackRig = label?.source == "appearance-v4/\(species)"
+    movesByName = usesPackRig || label?.motion == SpeciesAppearance.Pack.roles
     stature = Float(label?.heightDm ?? 0)
     let channel = actor.map(Int.init) ?? (useRescue ? species : label?.actor ?? species)
     let bytes = try Packs.data(dir.appendingPathComponent("scene.bin"))
@@ -222,6 +225,7 @@ struct EvolutionMesh {
       rig[0].surface = bytes.withUnsafeBytes { RigSurface(parts, $0, joints: count) }
     }
     joints = rig
+    bodyMotion = movesByName && !usesPackRig && !rig.isEmpty ? BodyMotion(rig) : nil
     let loader = MTKTextureLoader(device: device)
     var meshes = [Part]()
     var size = SIMD3<Float>.zero

@@ -60,8 +60,8 @@ keys: states (`F5`/`F9`, slots `F6`/`F7`, undo `Shift+F9`), fast forward (`Tab`)
 
 `Esc`, **Import models…** replaces Pokémon of the public graphics with your own `.glb` files: single files, a `.zip`, a
 folder, or a link to a public GitHub repository or a folder in it. [The iPhone guide](../ios/Tools/EMERALD-MODELS.md)
-explains the file names, the limits and which Pokémon can move. All others keep one pose. Make your own models or use ones
-you have permission to use, and keep third-party models out of issues, pull requests and shared builds.
+explains the file names, the limits and how models get their motion. Make your own models or use ones you have permission
+to use, and keep third-party models out of issues, pull requests and shared builds.
 
 The same from the command line, for example to try a change to one model:
 

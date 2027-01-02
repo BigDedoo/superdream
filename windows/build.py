@@ -12,6 +12,8 @@ Two modules are programs: Classic (superdream-classic.exe) and Host
 Sources below ios/ first pass through transform.py, which rewrites what needs an
 Objective-C runtime. Originals stay untouched and diagnostics point to them.
 --check only type-checks Swift and writes diagnostics to build/log/<module>.txt.
+--fast compiles the Swift of Emerald and Host file by file and without optimization: after a change, only the files
+it touches. Use it for development with a folder of its own in SD_OUT. A release needs the normal build.
 """
 import argparse, json, os, pathlib, shutil, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -23,6 +25,7 @@ SHIMS = REPO / "windows/Shims"
 LOCAL = pathlib.Path(os.environ.get("SD_LOCAL", REPO / ".local/windows")).resolve()
 OUT = pathlib.Path(os.environ.get("SD_OUT", LOCAL / "build")).resolve()
 LOG = OUT / "log"
+FAST = ("Emerald", "Host")  # what changes most, and takes longest
 
 ZLIB_UNITS = ["adler32.c", "compress.c", "crc32.c", "deflate.c", "inffast.c", "inflate.c", "inftrees.c", "trees.c", "uncompr.c", "zutil.c"]
 
@@ -169,7 +172,7 @@ def link(mods, name, objects, env):
     return r, f"linked {target}" if not r else f"link failed, see {LOG / (name + '.link.txt')}"
 
 
-def build(mods, name, check, jobs, env):
+def build(mods, name, check, jobs, env, fast=False):
     m = mods[name]
     if m.prepare: m.prepare()
     lib, out = OUT / "lib", OUT / "obj" / name
@@ -181,8 +184,12 @@ def build(mods, name, check, jobs, env):
     sources = [transform.transform(s, OUT / "src") for s in m.swift]
     changed = [transform.__file__] if sources != m.swift else []
     inputs = [*m.swift, *changed, *m.native, *heads, *(lib / f"{d}.lib" for d in deps if (lib / f"{d}.lib").exists())]
-    if not check and target.exists() and target.stat().st_mtime > newest(inputs):
+    mode = out / "mode.txt"  # a fast module is never up to date for a release
+    kind = "fast" if fast and name in FAST else "normal"
+    same = (mode.read_text() if mode.exists() else "normal") == kind
+    if not check and same and target.exists() and target.stat().st_mtime > newest(inputs):
         return 0, "up to date"
+    if not check: mode.write_text(kind)
     objects = []
     def compile_c(src):
         obj = out / (src.name + ".obj")
@@ -206,21 +213,36 @@ def build(mods, name, check, jobs, env):
             r = run([*flags, "-typecheck", "-continue-building-after-errors", f"@{response}"], LOG / f"{name}.txt", env)
             count = (LOG / f"{name}.txt").read_text("utf-8").count("error:")
             return r, f"{count} error lines, see {LOG / (name + '.txt')}"
-        r = run([*flags, "-O", "-wmo", "-num-threads", str(jobs), "-emit-module", "-emit-module-path", f"lib/{name}.swiftmodule",
-                 "-emit-library", "-o", f"obj/{name}/{name}.swift.lib", f"@obj/{name}/sources.rsp"], LOG / f"{name}.txt", env, cwd=OUT)
-        if r:
+        if fast and name in FAST:
+            # One object for each source. The compiler keeps what it needs to skip unchanged files next to them.
+            names = [s.stem.lower() for s in sources]
+            units = {s.as_posix(): out / "fast" / (s.stem if names.count(s.stem.lower()) == 1 else f"{s.parent.name}-{s.stem}") for s in sources}
+            assert len({str(u).lower() for u in units.values()}) == len(sources), "two sources share an object"
+            (out / "fast").mkdir(exist_ok=True)
+            table = {s: {"object": f"{u}.obj", "swift-dependencies": f"{u}.swiftdeps"} for s, u in units.items()}
+            table[""] = {"swift-dependencies": str(out / "fast" / "module.swiftdeps")}
+            (out / "fast.json").write_text(json.dumps(table), encoding="utf-8")
+            r = run([*flags, "-Onone", "-incremental", "-enable-batch-mode", "-disable-bridging-pch", "-output-file-map", out / "fast.json", "-emit-module", "-emit-module-path",
+                     f"lib/{name}.swiftmodule", "-c", f"@obj/{name}/sources.rsp"], LOG / f"{name}.txt", env, cwd=OUT)
+            if r:
+                return r, f"Swift failed, see {LOG / (name + '.txt')}"
+            objects += [f"{u}.obj" for u in units.values()]
+        elif r := run([*flags, "-O", "-wmo", "-num-threads", str(jobs), "-emit-module", "-emit-module-path", f"lib/{name}.swiftmodule",
+                 "-emit-library", "-o", f"obj/{name}/{name}.swift.lib", f"@obj/{name}/sources.rsp"], LOG / f"{name}.txt", env, cwd=OUT):
             return r, f"Swift failed, see {LOG / (name + '.txt')}"
-        objects.append(out / f"{name}.swift.lib")
+        else:
+            objects.append(out / f"{name}.swift.lib")
     if m.exe:
         return (1, "C/C++ failed: " + ", ".join(bad)) if check and bad else (0, "checked") if check else link(mods, name, objects, env)
-    r = run(["lib", "/nologo", f"/out:{target}", *objects], LOG / f"{name}.lib.txt", env)
+    (out / "lib.rsp").write_text("\n".join(f'"{o}"' for o in objects), encoding="utf-8")  # too many for a command line
+    r = run(["lib", "/nologo", f"/out:{target}", f"@{out / 'lib.rsp'}"], LOG / f"{name}.lib.txt", env)
     return r, "built"
 
 
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("module", nargs="*"); a.add_argument("--check", action="store_true")
-    a.add_argument("-j", type=int, default=4); a.add_argument("--list", action="store_true")
+    a.add_argument("--fast", action="store_true"); a.add_argument("-j", type=int, default=4); a.add_argument("--list", action="store_true")
     o = a.parse_args()
     mods, env = modules(), environment()
     if o.list:
@@ -230,9 +252,9 @@ def main():
     for name in o.module:
         order = [d for d in closure(mods, name) if mods[d].swift or mods[d].native]
         for d in order:
-            r, text = build(mods, d, False, o.j, env)
+            r, text = build(mods, d, False, o.j, env, o.fast)
             if r: print(f"{d}: {text}"); return sys.exit(1)
-        r, text = build(mods, name, o.check, o.j, env)
+        r, text = build(mods, name, o.check, o.j, env, o.fast)
         print(f"{name}: {text}"); failed |= r
     sys.exit(bool(failed))
 

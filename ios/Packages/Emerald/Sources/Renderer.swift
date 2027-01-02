@@ -1896,7 +1896,7 @@ final class Renderer {
           }
           if let pack = people[url],
             let joints = pack.scene.rigs?[String(actor.appearance.pack.actor)],
-            let performance = actor.perform(joints)
+            let performance = actor.perform(joints, motion: actor.appearance.pack.usesBodyMotion ? pack.bodyMotion(for: joints) : nil)
           {
             actor.replace(in: &poses, with: performance.pose)
             palettes[actor.id] = performance.bones
@@ -2110,7 +2110,10 @@ final class Renderer {
             guard let id = fighterSpecies[slot] else { continue }
             let rigEvent = doubles == nil ? event.performer(slot) : game.pair.effects.actor(slot)
             let costume = doubles == nil ? event.duel.costumes[slot] : game.pairLooks[slot]
-            if costume?.pack.usesPackRig == true {
+            if costume?.pack.usesBodyMotion == true {
+              let motion = pack.bodyMotion(for: joints)
+              rigs[slot] = { motion.palette(BodyClock($0, side: $0.ally.species == id ? 1 : -1)) }
+            } else if costume?.pack.usesPackRig == true {
               let motion = pack.appearanceMotion(for: joints)
               rigs[slot] = { motion.palette($0, side: $0.ally.species == id ? 1 : -1) }
             } else if let rig = FighterRigs.bySpecies[id] {
@@ -2121,6 +2124,7 @@ final class Renderer {
               // A body still arriving is measured as it will stand.
               let entering =
                 id == 130 && slot == rigEvent.foeSlot && rigEvent.duel.breach.clock != nil
+                && costume?.pack.usesBodyMotion != true
               BattleStage.observe(
                 slot, id, costume,
                 entering ? GyaradosRig.palette(joints, id, rigEvent, still: true) : palette,
@@ -2916,6 +2920,13 @@ private final class TownAssets {
     guard let indices = vertices.device.makeBuffer(bytes: kept, length: kept.count * 4, options: .storageModeShared)
     else { return nil }
     return WoodIndices(buffer: indices, offset: 0, count: kept.count)
+  }
+  private var body: BodyMotion?
+  func bodyMotion(for joints: [RescueJoint]) -> BodyMotion {
+    if let body { return body }
+    let result = BodyMotion(joints)
+    body = result
+    return result
   }
   private var motion: AppearanceMotion?
   func appearanceMotion(for joints: [RescueJoint]) -> AppearanceMotion {

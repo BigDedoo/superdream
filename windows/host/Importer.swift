@@ -120,7 +120,7 @@ import Foundation
     var choices = ["Install \(ready == 1 ? "it" : "all \(ready)")\nThe game continues from the same place"]
     if converted.moving > 0, converted.still > 0 { choices.append("Only the \(converted.moving) that move\nThe others keep the public model") }
     choices.append("Cancel")
-    var text = "\(converted.moving) move in battle. \(converted.still) have no matching skeleton and stay in one pose."
+    var text = "\(converted.moving) move in battle. \(converted.still) cannot be animated and stay in one pose."
     if !converted.skipped.isEmpty { text += "\n\nNot usable:\n" + Self.list(converted.skipped) }
     guard let install = ask(ready == 1 ? "1 model is ready" : "\(ready) models are ready", text, choices), install < choices.count - 1 else { return nil }
     try self.install(converted, onlyMoving: install == 1, pack)

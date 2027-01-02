@@ -82,9 +82,9 @@ struct FieldLegend {
       }
   }
 
-  func perform(_ joints: [RescueJoint]) -> Performance? {
+  func perform(_ joints: [RescueJoint], motion: BodyMotion? = nil) -> Performance? {
     let original = LegendMesh.supports(Int(species), joints)
-    guard original || appearance.pack.usesPackRig,
+    guard original || appearance.pack.movesByName,
       !joints.isEmpty, joints.count <= 64,
       joints.enumerated().allSatisfy({ $0.element.parent >= -1 && $0.element.parent < $0.offset })
     else { return nil }
@@ -92,7 +92,12 @@ struct FieldLegend {
     p.weight = 0
     p.action = SIMD4(0, 0, -29, 0)
     p.tilt = 0
-    if species == 406 { return pillar(p, joints) }
+    if species == 406 {
+      guard let motion else { return pillar(p, joints) }
+      let flight = awake ? 0 : rise(507, 537)
+      p.lift = 9.2 * flight * flight
+      return (p, motion.palette(BodyClock(time: clock / 60)))
+    }
     let stand = rise(140, 213)
     let inhale = pulse(389, 430, 462)
     let wind = pulse(546, 609, 641)
@@ -119,6 +124,7 @@ struct FieldLegend {
       p.scale = original ? 1.09 : 0.9
       p.lift = -0.36 * (1 - stand) - 0.16 * wind + 0.12 * pulse(609, 625, 637)
       p.lift -= 4.17 * dive * dive
+      if let motion { return (p, motion.palette(BodyClock(time: clock / 60))) }
       if original { return (p, m.pose(joints)) }
       var angles = [
         "Chest": V(m.lean * 0.68, m.twist * 0.6, 0),
@@ -140,6 +146,7 @@ struct FieldLegend {
     let breath = sin(clock * 0.047)
     p.lift = (original ? -0.15 : -0.39) + 0.41 * stand + 0.09 * breath
     p.lift += 0.61 * roar - 2.52 * dive * dive
+    if let motion { return (p, motion.palette(BodyClock(time: clock / 60))) }
     if original {
       return (
         p,

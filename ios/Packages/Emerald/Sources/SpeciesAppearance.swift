@@ -22,6 +22,7 @@ struct SpeciesAppearance {
     let shiny: Bool
     let heightDm, joints: Int
     let baseGeometry: String?  // mesh identity of the base for derived costumes
+    let motion: String?  // an imported body whose joints carry the names of AppearanceMotion
     fileprivate var bounds: [[Float]]?
 
     // Read the installed mesh, including alternate forms. The Pokédex
@@ -44,6 +45,10 @@ struct SpeciesAppearance {
     var usesPackRig: Bool {
       source == "appearance-v4/\(species)"
     }
+
+    static let roles = "roles/1"
+    // The joints answer to AppearanceMotion, never to the animator of the species.
+    var movesByName: Bool { usesPackRig || motion == Self.roles }
 
     fileprivate var matchesSource: Bool {
       if usesPackRig { return (6...64).contains(joints) }

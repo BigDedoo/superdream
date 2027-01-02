@@ -103,10 +103,10 @@ extension GLB {
       guard used.count <= 256 else { return }
       var names = Set<String>()
       for i in order where used.contains(i) {
-        let raw = doc.nodes[i].name ?? ""
+        // Some tools put a namespace before each name: mixamorig:Head.
+        let raw = doc.nodes[i].name?.split(separator: ":").last.map(String.init) ?? ""
         var name = raw
         if raw.isEmpty || raw.utf8.count > 120 || raw.contains("/") || raw.contains("\\")
-          || raw.contains(":")
           || raw.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains)
         {
           name = "joint_\(i)"

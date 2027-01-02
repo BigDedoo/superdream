@@ -21,7 +21,7 @@ final class NPCTradeScene {
     guard let library = library ?? device.makeDefaultLibrary() else { throw EvolutionFailure.metal }
     poseActor = { mesh, act in
       let body = actor(mesh, act)
-      guard mesh.species == 52 || mesh.species == 353, !mesh.usesPackRig,
+      guard mesh.species == 52 || mesh.species == 353, !mesh.movesByName,
         mesh.joints.count == body.count
       else { return body }
       // These two arrivals have spread-arm binds. Fold both paws forward

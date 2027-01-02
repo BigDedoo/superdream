@@ -29,12 +29,21 @@ private final class PersonalStage {
       device, root: folder, species: Int(species), shiny: pack.shiny,
       directory: folder, actor: pack.actor)
     event = PersonalMotion.idle(species)
-    animator = mesh.joints.isEmpty ? nil : PersonalMotion.animator(species)
+    if mesh.joints.isEmpty {
+      animator = nil
+    } else if let motion = mesh.bodyMotion {
+      animator = PersonalMotion.byName(motion)
+    } else if mesh.usesPackRig {
+      let motion = AppearanceMotion(mesh.joints)
+      animator = { _, _, event in motion.palette(event, side: 1) }
+    } else {
+      animator = PersonalMotion.animator(species)
+    }
     let rooted = ArtworkCheck.requiresSingleRoot(Int(species), count: pack.joints)
     guard mesh.joints.count == pack.joints,
       !rooted || mesh.joints.dropFirst().allSatisfy({ $0.parent >= 0 }),
       mesh.joints.allSatisfy({ $0.parent >= -1 && length_squared($0.pivot).isFinite }),
-      pack.joints == 0 || (pack.joints == PersonalMotion.expected[species] && animator != nil)
+      pack.joints == 0 || ((mesh.movesByName || pack.joints == PersonalMotion.expected[species]) && animator != nil)
     else { throw EvolutionFailure.pack }
     let iris = appearance.materials.contains(where: { $0.isIris })
     tiles = mesh.parts.map { part in

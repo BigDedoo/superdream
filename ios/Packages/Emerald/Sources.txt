@@ -787,3 +787,10 @@ WurmpleRig.swift
 XatuRig.swift
 ZangooseRig.swift
 ZubatRig.swift
+BodyBeat.swift
+BodyMotion.swift
+BipedStyle.swift
+QuadrupedStyle.swift
+WingedStyle.swift
+SerpentStyle.swift
+FloaterStyle.swift

@@ -51,7 +51,7 @@ The public pack includes 3D scenery and animations, with placeholder Pokémon an
 
 To replace one Pokémon or many, press and hold the cartridge and choose **Enhancements → Import models**. Pick GLB files, a ZIP or a folder, or paste a link to a public GitHub repository. [Check the matches and preview your models](ios/Tools/EMERALD-MODELS.md), then install your pack or save it to Files.
 
-Open **Enhancements → Compare models** to see the public and personal versions side by side. Some imported models keep a fixed pose.
+Open **Enhancements → Compare models** to see the public and personal versions side by side. Imported models play the game's battle motion.
 
 Make your own models or choose ones you have permission to use. Third-party models are for personal play at your own risk.
 

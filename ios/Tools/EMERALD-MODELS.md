@@ -18,7 +18,11 @@ Use self-contained glTF 2.0 `.glb` files up to 64 MiB each. Embed any textures i
 4. Tap **Preview** to check each result. Drag to rotate, pinch to zoom or double-tap to reset. Adjust your selection, then tap **Create personal pack**.
 5. Tap **Install pack** to play or **Save to Files** to keep the `.dreampack`. You can do both before closing.
 
-The importer currently checks motion for Gyarados, Rayquaza, Hypno, Cacturne and the four opening characters below. Other imports can be used in a static pose or left out. The game still animates the original placeholders.
+Imported models move by the way they are built: on two legs, on four, with wings, as a long body without legs, or afloat. The body also follows the move, so a punch, a kick, a bite, a wing blow, a beam from the mouth, a stare and a dance all look different. The importer reads the names of the joints, such as `Spine`, `LForeArm` or `tail_02`, and keeps the ones it knows. Arms that are stretched out to the sides are lowered. Animation clips inside a file are not played.
+
+For a model without a skeleton, the importer knows where the joints belong in a number of common files, and recognizes those files by their number of vertices and their proportions. Any other model without a skeleton, or with names the importer can’t read, breathes, leans and looks around as one soft body.
+
+Some Pokémon play the motion that was written for them, if the skeleton in the file matches the one the game expects: the four opening characters below, Gyarados, Rayquaza, Hypno, Cacturne, Pikachu, Nidoran♂, Machop, Geodude, Graveler, Golem, Gengar, Girafarig, Blaziken, Linoone, Shiftry, Electrike, Manectric, Absol, Zangoose, Aggron, Groudon and Latios. The opening characters move only this way.
 
 Emerald supplies the battle animations. **Partial animation** means the body moves, but expressions and painted details may differ. **Static pose** shows your model in its original pose. All usable matches start selected. Choose **Select → Animated only** to keep the existing art wherever your model lacks body animation. Failed and skipped files leave your current artwork in place.
 

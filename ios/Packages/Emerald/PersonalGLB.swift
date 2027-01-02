@@ -20,6 +20,8 @@ nonisolated enum PersonalGLB {
   struct Model {
     var mesh = GLB.Mesh()
     var fitted = false
+    /// PersonalRoles named the joints.
+    var byName = false
     var portrait: PersonalFinish.Frame?
     var sheets: [Int: PersonalFinish.Sheet] = [:]
   }
@@ -47,10 +49,12 @@ nonisolated enum PersonalGLB {
     let input = try GLB.Input(data)
     var model = Model(mesh: try input.model())
     try prepare?(&model)
-    let compatible = try PersonalGLBRetarget.prepare(&model, entry: entry)
+    var compatible = try PersonalGLBRetarget.prepare(&model, entry: entry)
+    if !compatible, motion != nil { compatible = PersonalSpecies.fit(&model, entry: entry) }
     // Without a title callback this is the raw asset converter. In the
     // game, never offer an incompatible skeleton to an indexed animator.
-    if !compatible, motion != nil { model.mesh.joints.removeAll() }
+    // The shared motion goes by names and takes all others.
+    if !compatible, motion != nil, !PersonalRoles.fit(&model, national: entry["national"] as? Int) { model.mesh.joints.removeAll() }
     var row = entry.filter {
       ["key", "species", "national", "actor", "heightDm", "form", "shiny", "source"].contains(
         $0.key)
@@ -73,14 +77,19 @@ extension PersonalGLB.Model {
     try body.write(to: directory.appendingPathComponent(name), options: .withoutOverwriting)
   }
 
+  /// How large the game shows a body of this height.
+  static func scale(_ size: PersonalGLB.XYZ, _ height: Int) -> Float {
+    let tall = min(2.65, 1.12 * pow(Float(height) / 4, 0.43))
+    return min(tall / size.y, max(2.55, tall * 1.85) / max(size.x, size.z))
+  }
+
   func write(
     _ input: GLB.Input, actor: Int, height: Int, row: inout [String: Any], to folder: URL,
     motion: PersonalGLB.MotionCheck?
   ) throws {
     typealias XYZ = PersonalGLB.XYZ
     let size = mesh.high - mesh.low
-    let tall = min(2.65, 1.12 * pow(Float(height) / 4, 0.43))
-    let scale: Float = fitted ? 1 : min(tall / size.y, max(2.55, tall * 1.85) / max(size.x, size.z))
+    let scale: Float = fitted ? 1 : Self.scale(size, height)
     guard size.min() > 0, scale > 0, scale.isFinite else {
       throw PersonalGLB.Failure("Expected a three-dimensional model in its standing pose.")
     }
@@ -103,7 +112,8 @@ extension PersonalGLB.Model {
     }
     // Keep the source bind mesh when the title cannot safely animate it.
     // A detached skeleton must not accidentally select a species animator.
-    if let motion, !rig.isEmpty, !motion(rig, mesh.parts) { rig.removeAll() }
+    if let motion, !rig.isEmpty, !(byName ? PersonalMotion.movesByName(rig, mesh.parts) : motion(rig, mesh.parts)) { rig.removeAll() }
+    if byName, !rig.isEmpty { row["motion"] = PersonalRoles.tag }
     var geometry = Data()
     var chunks = [[String: Int]]()
     func fixed(_ x: Float, _ rate: Float) throws -> Int16 {

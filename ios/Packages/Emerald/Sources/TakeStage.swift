@@ -131,7 +131,7 @@ extension Lens {
 extension BattleStage {
   /// Tiles from the origin of a model to the middle between its feet.
   static func stance(_ event: Encounter, _ slot: Int32) -> Float {
-    guard event.duel.costumes[slot]?.pack.usesPackRig != true else { return 0 }
+    guard event.duel.costumes[slot]?.pack.movesByName != true else { return 0 }
     return (slot == event.allySlot ? event.ally.species : event.foe.species) == 334 ? 0.95 : 0
   }
 
@@ -161,8 +161,8 @@ extension BattleStage {
     c.targetFront = side > 0 ? b.front - lead.y : a.front - lead.x
     // Only use custom performance tracks and named bone offsets for the rig
     // they were authored against. Replacement models retain their own motion.
-    let allyRig = event.duel.costumes[own]?.pack.usesPackRig == true ? 0 : event.ally.species
-    let foeRig = event.duel.costumes[other]?.pack.usesPackRig == true ? 0 : event.foe.species
+    let allyRig = event.duel.costumes[own]?.pack.movesByName == true ? 0 : event.ally.species
+    let foeRig = event.duel.costumes[other]?.pack.movesByName == true ? 0 : event.foe.species
     c.userSpecies = side > 0 ? allyRig : foeRig
     c.targetSpecies = side > 0 ? foeRig : allyRig
     return c
