@@ -105,6 +105,13 @@ public final class CGContext: @unchecked Sendable {
 
   /// The live pixels. Reading this finishes any batched drawing and keeps subsequent draws live in memory.
   public var data: UnsafeMutableRawPointer? { exposed = true; finish(); generation &+= 1; return memory }
+  // Scoped read-only access for the compositor: the pointer must not escape the callback.
+  // Unlike the public mutable `data`, this does not force every subsequent drawing operation to sync.
+  public func _withBitmapReadAccess<T>(_ body: (UnsafeRawPointer) throws -> T) rethrows -> T {
+    finish()
+    return try withExtendedLifetime(self) { try body(UnsafeRawPointer(memory)) }
+  }
+
   public func flush() { finish() }
   public func synchronize() { finish() }
   private func finish() { if layerDepth == 0 { SDCanvasSync(canvas) } }

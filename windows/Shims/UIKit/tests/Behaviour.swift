@@ -232,4 +232,28 @@ private func pixel(_ image: CGImage, x: Int, y: Int) -> (r: UInt8, g: UInt8, b: 
     s.run(0.3)
     check(confirmed, "alert handler ran after dismiss")
   }
+
+  // 8. Scoped bitmap reads synchronize drawing without changing the public live-data contract.
+  do {
+    let c = CGContext(
+      data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 0,
+      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    )!
+    let whole = CGRect(x: 0, y: 0, width: 8, height: 8)
+    c.setFillColor(red: 1, green: 0, blue: 0, alpha: 1)
+    c.fill(whole)
+    check(c._withBitmapReadAccess { $0.load(as: UInt8.self) } == 255, "scoped read sees pending red fill")
+    c.setFillColor(red: 0, green: 1, blue: 0, alpha: 1)
+    c.fill(whole)
+    check(c._withBitmapReadAccess { $0.load(fromByteOffset: 1, as: UInt8.self) } == 255, "second scoped read sees green fill")
+    let live = c.data!.assumingMemoryBound(to: UInt8.self)
+    c.setFillColor(red: 0, green: 0, blue: 1, alpha: 1)
+    c.fill(whole)
+    check(live[2] == 255, "public data pointer remains live after drawing")
+    (live[0], live[1], live[2], live[3]) = (23, 27, 31, 255)
+    check(c._withBitmapReadAccess { $0.load(as: UInt8.self) } == 23, "scoped access sees external pixel write")
+    c.setFillColor(red: 1, green: 0, blue: 0, alpha: 1)
+    c.fill(whole)
+    check(live[0] == 255 && live[1] == 0 && live[2] == 0, "scoped read does not revoke previous pointer exposure")
+  }
 }

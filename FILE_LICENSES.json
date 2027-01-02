@@ -5699,7 +5699,7 @@
     },
     "windows/Shims/CoreGraphics/Context.swift": {
       "license": "MIT",
-      "sha256": "d8e87303153c5227ba851d5881c9b634ef0905a9345fb336ac347e149e2e21fe",
+      "sha256": "3ef66f27612e76d2e9ad677961034a7edb139ff86736090ab5470e21a0d8f657",
       "source": "windows/Shims/CoreGraphics/Context.swift"
     },
     "windows/Shims/CoreGraphics/Geometry.swift": {
@@ -6184,7 +6184,7 @@
     },
     "windows/Shims/QuartzCore/Uploads.swift": {
       "license": "MIT",
-      "sha256": "348c1407cfa2942b0da7761099d36e8d1b4505d6564b548abfe00038d380457a",
+      "sha256": "b157008591018a73344ee18f54d1f8e731efa68056dcb7cb4589cbf9a6bcf8ea",
       "source": "windows/Shims/QuartzCore/Uploads.swift"
     },
     "windows/Shims/QuartzCore/deps.txt": {
@@ -6314,7 +6314,7 @@
     },
     "windows/Shims/UIKit/tests/Behaviour.swift": {
       "license": "MIT",
-      "sha256": "b3a6ea4a8e017f98598d14fbfb36c3bb2f183e5ad87ab5b535acfc9dce3ebf63",
+      "sha256": "74ab6607008b403ed4e7cf6e6d8ecae4b3aba3a0181a549297413596637b27dd",
       "source": "windows/Shims/UIKit/tests/Behaviour.swift"
     },
     "windows/Shims/UIKit/tests/Pictures.swift": {
