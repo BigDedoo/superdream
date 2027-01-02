@@ -293,6 +293,7 @@ struct Device {
   std::mutex finishedLock;
   std::condition_variable finishedSignal;
   std::deque<Finished> finished;
+  bool closing = false, closed = false;  // the program ends, and the completion thread has left the driver. Guarded by finishedLock
   VkPipelineCache cache = VK_NULL_HANDLE;
   std::atomic<uint64_t> cacheChanged{0};
   std::atomic<bool> lost{false};

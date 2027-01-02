@@ -7894,12 +7894,12 @@
     },
     "windows/Shims/Metal/native/core.h": {
       "license": "MIT",
-      "sha256": "484faa4e4182aeee62ec3e89158c2ed7d644758c6988f93535cefc4f5ff2395a",
+      "sha256": "0468c0fe6658e4f1605a38b2e8104214e85cc467bbfa94c498cb8ab1296ae23f",
       "source": "windows/Shims/Metal/native/core.h"
     },
     "windows/Shims/Metal/native/device.cpp": {
       "license": "MIT",
-      "sha256": "c24f2674340360767cc01ce12c395ab70b8a3c55403152143f5ccd2fd4124d71",
+      "sha256": "32e791ed9f75718784b722fc82db96a5761306ceab4aa9b791809a34476a6f2e",
       "source": "windows/Shims/Metal/native/device.cpp"
     },
     "windows/Shims/Metal/native/encoder.cpp": {

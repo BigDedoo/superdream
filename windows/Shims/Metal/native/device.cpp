@@ -345,7 +345,12 @@ static void complete() {
     Finished f{};
     {
       std::unique_lock hold(device.finishedLock);
-      device.finishedSignal.wait_for(hold, std::chrono::seconds(2), [] { return !device.finished.empty(); });
+      device.finishedSignal.wait_for(hold, std::chrono::seconds(2), [] { return !device.finished.empty() || device.closing; });
+      if (device.closing && device.finished.empty()) {
+        device.closed = true;
+        device.finishedSignal.notify_all();
+        return;
+      }
       if (!device.finished.empty()) { f = device.finished.front(); device.finished.pop_front(); }
     }
     auto now = Clock::now();
@@ -649,11 +654,21 @@ static std::string startCard(VkPhysicalDevice physical, VkSurfaceKHR surface) {
     std::lock_guard hold(device.uploads.mutex);
     vkCmdFillBuffer(device.uploads.begin(nullptr), device.zero.block->buffer, device.zero.offset, 65536, 0);
   }
-  std::thread(complete).detach();
+  static std::thread::id completer;
+  std::thread thread(complete);
+  completer = thread.get_id();
+  thread.detach();
   atexit([] {
     saveCache();
-    std::lock_guard hold(device.submit);
-    vkDeviceWaitIdle(device.handle);
+    {
+      std::lock_guard hold(device.submit);
+      vkDeviceWaitIdle(device.handle);
+    }
+    // The driver is taken down next, and other threads may still run then. A handler that hangs must not keep the program open.
+    std::unique_lock hold(device.finishedLock);
+    device.closing = true;
+    device.finishedSignal.notify_all();
+    if (std::this_thread::get_id() != completer) device.finishedSignal.wait_for(hold, std::chrono::seconds(1), [] { return device.closed; });
   });
   return {};
 }
