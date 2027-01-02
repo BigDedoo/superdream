@@ -203,16 +203,21 @@ static void detach() {
 
 using namespace mvk;
 
-int mvk_attach_window(void *hinstance, void *hwnd, int width, int height, char *reason, size_t capacity) {
+int mvk_attach_surface(MVKMakeSurface make, void *context, int width, int height, char *reason, size_t capacity) {
+  auto fail = [&](const std::string &why) { if (reason && capacity) snprintf(reason, capacity, "%s", why.c_str()); return 0; };
   if (!mvk_init(reason, capacity)) return 0;
   auto &w = window;
   std::lock_guard hold(w.mutex);
   detach();
-  VkWin32SurfaceCreateInfoKHR c{VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR, nullptr, 0, (HINSTANCE)hinstance, (HWND)hwnd};
+  uint64_t made = 0;
+  if (!vkDestroySurfaceKHR || !make(context, device.instance, &made) || !made) return fail("Vulkan cannot draw in this window.");
+  auto surface = (VkSurfaceKHR)made;
+  std::string why;
   VkBool32 can = VK_FALSE;
-  if (vkCreateWin32SurfaceKHR(device.instance, &c, nullptr, &w.surface) == VK_SUCCESS)
-    vkGetPhysicalDeviceSurfaceSupportKHR(device.physical, device.family, w.surface, &can);
-  if (!can) { if (reason && capacity) snprintf(reason, capacity, "The graphics card cannot draw in this window."); return 0; }
+  if (why.empty() && (vkGetPhysicalDeviceSurfaceSupportKHR(device.physical, device.family, surface, &can) != VK_SUCCESS || !can))
+    why = std::string(device.info.name) + " cannot draw in this window.";
+  if (!why.empty()) { vkDestroySurfaceKHR(device.instance, surface, nullptr); return fail(why); }
+  w.surface = surface;
   w.width = width;
   w.height = height;
   w.stale = true;

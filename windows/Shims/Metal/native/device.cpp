@@ -2,11 +2,13 @@
 #include "core.h"
 #include <algorithm>
 #include <cstdarg>
+#include <chrono>
 #include <filesystem>
+#include <fstream>
 
 namespace mvk {
 #define X(name) PFN_##name name = nullptr;
-MVK_INSTANCE_FUNCTIONS(X) MVK_DEVICE_FUNCTIONS(X) MVK_OPTIONAL_FUNCTIONS(X)
+MVK_INSTANCE_FUNCTIONS(X) MVK_OPTIONAL_INSTANCE_FUNCTIONS(X) MVK_DEVICE_FUNCTIONS(X) MVK_OPTIONAL_FUNCTIONS(X)
 #undef X
 Device &device = *new Device;  // never destroyed: the completion thread outlives main
 std::atomic<int> validationErrors{0};
@@ -72,7 +74,7 @@ Block *Heap::grow(uint64_t size, bool dedicated, VkImage dedicatedTo) {
   a.memoryTypeIndex = type;
   VkResult r = vkAllocateMemory(device.handle, &a, nullptr, &b->memory);
   if (r != VK_SUCCESS) {
-    logLine("no %llu MB of memory type %u (%d)", size >> 20, type, r);
+    logLine("no %llu MB of memory type %u (%d)", (unsigned long long)(size >> 20), type, r);
     if (b->buffer) vkDestroyBuffer(device.handle, b->buffer, nullptr);
     return nullptr;
   }
@@ -328,18 +330,17 @@ VkCommandBuffer Uploads::begin(Texture *t) {
 static void calibrate() {
   if (!device.calibrated) return;
   VkCalibratedTimestampInfoEXT info[2] = {{VK_STRUCTURE_TYPE_CALIBRATED_TIMESTAMP_INFO_EXT, nullptr, VK_TIME_DOMAIN_DEVICE_EXT},
-                                          {VK_STRUCTURE_TYPE_CALIBRATED_TIMESTAMP_INFO_EXT, nullptr, VK_TIME_DOMAIN_QUERY_PERFORMANCE_COUNTER_EXT}};
+                                          {VK_STRUCTURE_TYPE_CALIBRATED_TIMESTAMP_INFO_EXT, nullptr, platform::clock}};
   uint64_t stamps[2], deviation;
   if (vkGetCalibratedTimestampsEXT(device.handle, 2, info, stamps, &deviation) != VK_SUCCESS) return;
-  LARGE_INTEGER f;
-  QueryPerformanceFrequency(&f);
-  device.gpuZero = double(stamps[1]) / double(f.QuadPart) - double(stamps[0]) * device.period;
+  device.gpuZero = platform::seconds(stamps[1]) - double(stamps[0]) * device.period;
 }
 static void saveCache();
 static void complete() {
-  SetThreadDescription(GetCurrentThread(), L"Metal completion");
+  platform::nameThread("Metal completion");
   uint64_t saved = 0, seen = 0;
-  ULONGLONG since = GetTickCount64(), calibratedAt = 0;
+  using Clock = std::chrono::steady_clock;
+  auto since = Clock::now(), calibratedAt = since;
   for (;;) {
     Finished f{};
     {
@@ -347,10 +348,10 @@ static void complete() {
       device.finishedSignal.wait_for(hold, std::chrono::seconds(2), [] { return !device.finished.empty(); });
       if (!device.finished.empty()) { f = device.finished.front(); device.finished.pop_front(); }
     }
-    ULONGLONG now = GetTickCount64();
+    auto now = Clock::now();
     if (uint64_t c = device.cacheChanged; c != seen) { seen = c; since = now; }
-    else if (seen != saved && now - since > 3000) { saved = seen; saveCache(); }
-    if (now - calibratedAt > 10000) { calibratedAt = now; calibrate(); }
+    else if (seen != saved && now - since > std::chrono::seconds(3)) { saved = seen; saveCache(); }
+    if (now - calibratedAt > std::chrono::seconds(10)) { calibratedAt = now; calibrate(); }
     if (!f.commands) continue;
     waitFor(f.value);
     uint64_t t[2] = {};
@@ -363,10 +364,9 @@ static void complete() {
 // MARK: Pipeline cache
 
 static std::filesystem::path cachePath() {
-  wchar_t base[MAX_PATH];
-  DWORD n = GetEnvironmentVariableW(L"LOCALAPPDATA", base, MAX_PATH);
-  if (!n || n >= MAX_PATH) return {};
-  return std::filesystem::path(base) / L"SuperdreamPort" / L"pipeline.cache";
+  VkPhysicalDeviceProperties2 p{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2};
+  vkGetPhysicalDeviceProperties2(device.physical, &p);
+  return platform::cacheFile(p.properties.vendorID, p.properties.deviceID);
 }
 static std::mutex cacheLock;
 static uint64_t cacheSaved;
@@ -383,28 +383,29 @@ static void saveCache() {
   std::error_code e;
   std::filesystem::create_directories(path.parent_path(), e);
   auto part = path;
-  part += L"." + std::to_wstring(GetCurrentProcessId());
-  FILE *f = _wfopen(part.c_str(), L"wb");
+  part += "." + std::to_string(platform::process());
+  std::ofstream f(part, std::ios::binary);
   if (!f) return;
-  bool whole = fwrite(data.data(), 1, size, f) == size;
-  whole = fclose(f) == 0 && whole;
-  if (!whole || !MoveFileExW(part.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING)) DeleteFileW(part.c_str());
+  f.write((const char *)data.data(), std::streamsize(size));
+  f.close();
+  if (f) std::filesystem::rename(part, path, e);  // takes the place of the old one at once
+  if (!f || e) std::filesystem::remove(part, e);
 }
 static void openCache() {
   // A process that ended while it wrote the cache leaves its part behind.
   std::error_code e;
   auto old = std::filesystem::file_time_type::clock::now() - std::chrono::minutes(10);
-  for (std::filesystem::directory_iterator file(cachePath().parent_path(), e), end; !e && file != end; file.increment(e)) {
+  const auto path = cachePath();
+  for (std::filesystem::directory_iterator file(path.parent_path(), e), end; !e && file != end; file.increment(e)) {
     std::error_code ignored;
-    if (file->path().stem() == L"pipeline.cache" && file->last_write_time(ignored) < old) std::filesystem::remove(file->path(), ignored);
+    if (file->path().stem() == path.filename() && file->last_write_time(ignored) < old) std::filesystem::remove(file->path(), ignored);
   }
   std::vector<uint8_t> data;
-  if (FILE *f = _wfopen(cachePath().c_str(), L"rb")) {
-    fseek(f, 0, SEEK_END);
-    data.resize(std::max(0l, ftell(f)));
-    fseek(f, 0, SEEK_SET);
-    data.resize(fread(data.data(), 1, data.size(), f));
-    fclose(f);
+  if (std::ifstream f(path, std::ios::binary | std::ios::ate); f) {
+    data.resize(size_t(std::max<std::streamoff>(0, f.tellg())));
+    f.seekg(0);
+    f.read((char *)data.data(), std::streamsize(data.size()));
+    data.resize(size_t(f.gcount()));
   }
   // Drivers must reject foreign data, but a damaged header is cheap to spot here.
   VkPhysicalDeviceProperties2 p{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2};
@@ -430,40 +431,24 @@ static VkBool32 VKAPI_PTR report(VkDebugUtilsMessageSeverityFlagBitsEXT severity
   logLine("%s: %s", error ? "VALIDATION ERROR" : "validation warning", d->pMessage);
   return VK_FALSE;
 }
-static void findLayers() {
-  namespace fs = std::filesystem;
-  wchar_t exe[MAX_PATH];
-  GetModuleFileNameW(nullptr, exe, MAX_PATH);
-  for (fs::path start : {fs::path(exe), fs::current_path() / "x"})
-    for (fs::path p = start.parent_path(); !p.empty(); p = p.parent_path()) {
-      for (const char *at : {"tools/vulkan/Bin", "Bin"}) {
-        std::error_code e;
-        if (fs::exists(p / at / "VkLayer_khronos_validation.json", e)) {
-          SetEnvironmentVariableW(L"VK_ADD_LAYER_PATH", (p / at).make_preferred().c_str());
-          return;
-        }
-      }
-      if (p == p.root_path()) break;
-    }
-}
-static std::string variable(const char *name) {
-  char v[256];
-  DWORD n = GetEnvironmentVariableA(name, v, sizeof v);
-  return n && n < sizeof v ? std::string(v, n) : std::string();
-}
-
 static std::string start() {
-  std::string validate = variable("SD_VALIDATE");
+  std::string validate = platform::variable("SD_VALIDATE"), reason;
   device.validate = !validate.empty() && validate != "0";
-  if (device.validate) findLayers();
-  HMODULE lib = LoadLibraryW(L"vulkan-1.dll");
-  if (!lib) return "vulkan-1.dll is missing. Install a current graphics driver.";
-  vkGetInstanceProcAddr = (PFN_vkGetInstanceProcAddr)(void *)GetProcAddress(lib, "vkGetInstanceProcAddr");
+  if (device.validate) platform::findLayers();
+  vkGetInstanceProcAddr = platform::vulkan(reason);
+  if (!vkGetInstanceProcAddr) return reason;
   auto createInstance = (PFN_vkCreateInstance)vkGetInstanceProcAddr(nullptr, "vkCreateInstance");
+  auto instanceExtensions = (PFN_vkEnumerateInstanceExtensionProperties)vkGetInstanceProcAddr(nullptr, "vkEnumerateInstanceExtensionProperties");
   auto instanceLayers = (PFN_vkEnumerateInstanceLayerProperties)vkGetInstanceProcAddr(nullptr, "vkEnumerateInstanceLayerProperties");
 
   VkApplicationInfo app{VK_STRUCTURE_TYPE_APPLICATION_INFO, nullptr, "Superdream", 1, "Superdream Metal", 1, VK_API_VERSION_1_3};
-  std::vector<const char *> extensions{VK_KHR_SURFACE_EXTENSION_NAME, VK_KHR_WIN32_SURFACE_EXTENSION_NAME}, layers;
+  std::vector<const char *> extensions, layers;
+  uint32_t n = 0;
+  instanceExtensions(nullptr, &n, nullptr);
+  std::vector<VkExtensionProperties> known(n);
+  instanceExtensions(nullptr, &n, known.data());
+  for (const char *name : platform::surfaceExtensions())
+    if (std::any_of(known.begin(), known.end(), [&](auto &e) { return !strcmp(e.extensionName, name); })) extensions.push_back(name);
   VkDebugUtilsMessengerCreateInfoEXT messenger{VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT};
   messenger.messageSeverity = VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
   messenger.messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT;
@@ -471,7 +456,6 @@ static std::string start() {
   VkValidationFeatureEnableEXT sync = VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT;
   VkValidationFeaturesEXT features{VK_STRUCTURE_TYPE_VALIDATION_FEATURES_EXT, nullptr, 1, &sync};
   if (device.validate) {
-    uint32_t n = 0;
     instanceLayers(&n, nullptr);
     std::vector<VkLayerProperties> all(n);
     instanceLayers(&n, all.data());
@@ -498,7 +482,7 @@ static std::string start() {
   ic.ppEnabledLayerNames = layers.data();
   if (VkResult r = createInstance(&ic, nullptr, &device.instance); r != VK_SUCCESS) return "vkCreateInstance failed with " + std::to_string(r);
 #define X(name) name = (PFN_##name)vkGetInstanceProcAddr(device.instance, #name);
-  MVK_INSTANCE_FUNCTIONS(X)
+  MVK_INSTANCE_FUNCTIONS(X) MVK_OPTIONAL_INSTANCE_FUNCTIONS(X)
 #undef X
   if (device.validate) {
     auto create = (PFN_vkCreateDebugUtilsMessengerEXT)vkGetInstanceProcAddr(device.instance, "vkCreateDebugUtilsMessengerEXT");
@@ -507,7 +491,6 @@ static std::string start() {
     create(device.instance, &messenger, nullptr, &handle);
   }
 
-  uint32_t n = 0;
   vkEnumeratePhysicalDevices(device.instance, &n, nullptr);
   std::vector<VkPhysicalDevice> all(n);
   vkEnumeratePhysicalDevices(device.instance, &n, all.data());
@@ -610,7 +593,13 @@ static std::string start() {
   MVK_OPTIONAL_FUNCTIONS(X)
 #undef X
   if (!device.validate) { vkSetDebugUtilsObjectNameEXT = nullptr; vkCmdBeginDebugUtilsLabelEXT = nullptr; }
-  device.calibrated = device.calibrated && vkGetCalibratedTimestampsEXT;
+  device.calibrated = device.calibrated && vkGetCalibratedTimestampsEXT && vkGetPhysicalDeviceCalibrateableTimeDomainsEXT;
+  if (device.calibrated) {
+    vkGetPhysicalDeviceCalibrateableTimeDomainsEXT(device.physical, &n, nullptr);
+    std::vector<VkTimeDomainEXT> domains(n);
+    vkGetPhysicalDeviceCalibrateableTimeDomainsEXT(device.physical, &n, domains.data());
+    device.calibrated = std::find(domains.begin(), domains.end(), platform::clock) != domains.end();
+  }
   vkGetDeviceQueue(device.handle, device.family, 0, &device.queue);
 
   // Shared buffers go to video memory the processor can write, if the driver opens all of it.
@@ -622,7 +611,7 @@ static std::string start() {
   for (uint32_t i = 0; i < m.memoryProperties.memoryHeapCount; i++)
     if (m.memoryProperties.memoryHeaps[i].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT) most = std::max<uint64_t>(most, m.memoryProperties.memoryHeaps[i].size);
   uint32_t open = memoryType(~0u, local | visible, strange | VK_MEMORY_PROPERTY_HOST_CACHED_BIT);
-  bool bar = open != ~0u && m.memoryProperties.memoryHeaps[m.memoryProperties.memoryTypes[open].heapIndex].size > (512ull << 20) && variable("SD_NO_BAR").empty();
+  bool bar = open != ~0u && m.memoryProperties.memoryHeaps[m.memoryProperties.memoryTypes[open].heapIndex].size > (512ull << 20) && platform::variable("SD_NO_BAR").empty();
   device.shared.type = bar ? open : memoryType(~0u, local, strange | VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT);
   device.shared.map = bar;
   device.upload.type = memoryType(~0u, visible, strange | local | VK_MEMORY_PROPERTY_HOST_CACHED_BIT);
@@ -681,12 +670,7 @@ int mvk_init(char *reason, size_t capacity) {
 }
 void mvk_device_info(MVKDeviceInfo *out) { *out = device.info; }
 int mvk_validation_errors(void) { return validationErrors; }
-double mvk_now(void) {
-  LARGE_INTEGER t, f;
-  QueryPerformanceCounter(&t);
-  QueryPerformanceFrequency(&f);
-  return double(t.QuadPart) / double(f.QuadPart);
-}
+double mvk_now(void) { return platform::now(); }
 void mvk_wait_idle(void) {
   uint64_t last;
   {

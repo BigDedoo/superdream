@@ -149,7 +149,12 @@ void mvk_generate_mipmaps(MVKCommands *c, MVKTexture *t);
 void mvk_debug_group(MVKCommands *c, const char *name);  // null closes the group
 
 // Window. mode: 0 fifo, 1 mailbox, 2 immediate.
+// The caller makes a VkSurfaceKHR for its window from a VkInstance, and returns 0 if it cannot. It belongs to the core afterwards.
+typedef int (*MVKMakeSurface)(void *context, void *instance, uint64_t *surface);
+int mvk_attach_surface(MVKMakeSurface make, void *context, int width, int height, char *reason, size_t capacity);
+#ifdef _WIN32
 int mvk_attach_window(void *hinstance, void *hwnd, int width, int height, char *reason, size_t capacity);
+#endif
 void mvk_detach_window(void);
 void mvk_resize_window(int width, int height);
 void mvk_set_present_mode(int mode);

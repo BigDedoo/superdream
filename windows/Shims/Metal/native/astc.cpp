@@ -16,7 +16,7 @@ uint64_t reversed(uint64_t v) {
   v = (v >> 1 & 0x5555555555555555) | (v & 0x5555555555555555) << 1;
   v = (v >> 2 & 0x3333333333333333) | (v & 0x3333333333333333) << 2;
   v = (v >> 4 & 0x0f0f0f0f0f0f0f0f) | (v & 0x0f0f0f0f0f0f0f0f) << 4;
-  return _byteswap_uint64(v);
+  return __builtin_bswap64(v);
 }
 // A range of integers: a power of two, by three or five if there is a trit or quint.
 struct Range { int trit, quint, bits; };

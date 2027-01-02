@@ -73,6 +73,37 @@ func memory() {
     check(freed.v, "the deallocator ran")
   }
 
+  test("buffers: scattered pages over many commits, compared with the copy of the GPU") {
+    let page = 4096, pages = 4096, n = pages * page - 100  // does not end with a page
+    let big = device.makeBuffer(length: n, options: .storageModeShared)!, back = device.makeBuffer(length: n, options: .storageModeShared)!, p = big.contents()
+    func same(_ what: String) {
+      commands { let e = $0.makeBlitCommandEncoder()!; e.copy(from: big, sourceOffset: 0, to: back, destinationOffset: 0, size: n); e.endEncoding() }
+      check(memcmp(p, back.contents(), n) == 0, what)
+    }
+    same("never written")
+    var random = SystemRandomNumberGenerator(), value: UInt8 = 1
+    for round in 0..<40 {
+      value &+= 1
+      for _ in 0..<Int.random(in: 0...200, using: &random) { p.storeBytes(of: value, toByteOffset: Int.random(in: 0..<n, using: &random), as: UInt8.self) }
+      same("random bytes, round \(round)")
+    }
+    for start in [0, 1] { for i in stride(from: start, to: pages, by: 2) { p.storeBytes(of: 77, toByteOffset: i * page + 50, as: UInt8.self) }; same("every other page from \(start)") }
+    memset(p + 10 * page - 1, 5, 300 * page + 2); same("a long run that begins and ends within pages")
+    p.storeBytes(of: 6, toByteOffset: 0, as: UInt8.self); p.storeBytes(of: 6, toByteOffset: n - 1, as: UInt8.self); same("first and last byte")
+    same("nothing changed")
+    // Written by another thread while commits go on. Whatever a commit misses must come with a later one.
+    let stop = Box(false), ended = DispatchSemaphore(value: 0)
+    nonisolated(unsafe) let q = p
+    Thread.detachNewThread {
+      var i = 0
+      while !stop.lock.withLock({ stop.v }) { q.storeBytes(of: UInt8(truncatingIfNeeded: i), toByteOffset: i * 7919 * 64 % n, as: UInt8.self); i += 1 }
+      ended.signal()
+    }
+    for _ in 0..<30 { commands { let e = $0.makeBlitCommandEncoder()!; e.copy(from: big, sourceOffset: 0, to: back, destinationOffset: 0, size: n); e.endEncoding() } }
+    stop.lock.withLock { stop.v = true }
+    ended.wait(); same("after writes during commits")
+  }
+
   test("buffers: first used empty, then filled through contents()") {
     for n in [64, 100_000] {
       let b = device.makeBuffer(length: n, options: .storageModeShared)!, back = device.makeBuffer(length: n, options: .storageModeShared)!

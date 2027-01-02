@@ -4,16 +4,7 @@
 // what makes encoding on several threads, in any order, free of layout bookkeeping.
 // Hazards are handled with a global memory barrier between encoders and dispatches.
 #pragma once
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#include <windows.h>
-#define VK_NO_PROTOTYPES
-#define VK_USE_PLATFORM_WIN32_KHR
-#include "vulkan/vulkan.h"
+#include "platform.h"
 #include "metalvk.h"
 #include <atomic>
 #include <condition_variable>
@@ -31,7 +22,7 @@
 #define MVK_INSTANCE_FUNCTIONS(X) \
   X(vkDestroyInstance) X(vkEnumeratePhysicalDevices) X(vkGetPhysicalDeviceProperties2) X(vkGetPhysicalDeviceFeatures2) \
   X(vkGetPhysicalDeviceMemoryProperties2) X(vkGetPhysicalDeviceQueueFamilyProperties) X(vkGetPhysicalDeviceFormatProperties) \
-  X(vkEnumerateDeviceExtensionProperties) X(vkCreateDevice) X(vkGetDeviceProcAddr) X(vkCreateWin32SurfaceKHR) X(vkDestroySurfaceKHR) \
+  X(vkEnumerateDeviceExtensionProperties) X(vkCreateDevice) X(vkGetDeviceProcAddr) X(vkDestroySurfaceKHR) \
   X(vkGetPhysicalDeviceSurfaceSupportKHR) X(vkGetPhysicalDeviceSurfaceCapabilitiesKHR) X(vkGetPhysicalDeviceSurfaceFormatsKHR) \
   X(vkGetPhysicalDeviceSurfacePresentModesKHR)
 #define MVK_DEVICE_FUNCTIONS(X) \
@@ -51,13 +42,14 @@
   X(vkCmdSetStencilWriteMask) X(vkCmdCopyBuffer) X(vkCmdCopyImage) X(vkCmdCopyBufferToImage) X(vkCmdCopyImageToBuffer) X(vkCmdBlitImage) \
   X(vkCmdFillBuffer) X(vkCmdClearColorImage) X(vkCmdClearDepthStencilImage) X(vkCreateSwapchainKHR) X(vkDestroySwapchainKHR) \
   X(vkGetSwapchainImagesKHR) X(vkAcquireNextImageKHR) X(vkQueuePresentKHR)
+#define MVK_OPTIONAL_INSTANCE_FUNCTIONS(X) X(vkGetPhysicalDeviceCalibrateableTimeDomainsEXT)
 #define MVK_OPTIONAL_FUNCTIONS(X) \
   X(vkGetMemoryHostPointerPropertiesEXT) X(vkGetCalibratedTimestampsEXT) X(vkSetDebugUtilsObjectNameEXT) X(vkCmdBeginDebugUtilsLabelEXT) X(vkCmdEndDebugUtilsLabelEXT)
 
 struct MVKTexture;
 namespace mvk {
 #define X(name) extern PFN_##name name;
-MVK_INSTANCE_FUNCTIONS(X) MVK_DEVICE_FUNCTIONS(X) MVK_OPTIONAL_FUNCTIONS(X)
+MVK_INSTANCE_FUNCTIONS(X) MVK_OPTIONAL_INSTANCE_FUNCTIONS(X) MVK_DEVICE_FUNCTIONS(X) MVK_OPTIONAL_FUNCTIONS(X)
 #undef X
 
 struct Object {
@@ -122,6 +114,8 @@ struct Buffer : Object {
   uint64_t hostAddress = 0;
   uint64_t batch = 0;        // the upload batch that last wrote this buffer
   ~Buffer() override;
+  // Room after the end: Metal tolerates reads of a whole vector at the last element.
+  uint64_t room() const { return (size + (kind == External ? 0 : 16) + platform::page - 1) / platform::page * platform::page; }
   void *contents();
   void sync();               // Brings `device` up to date with `host`. Called at commit.
   void share();              // Makes the buffer coherent
