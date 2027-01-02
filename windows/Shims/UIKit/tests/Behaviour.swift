@@ -256,4 +256,27 @@ private func pixel(_ image: CGImage, x: Int, y: Int) -> (r: UInt8, g: UInt8, b: 
     c.fill(whole)
     check(live[0] == 255 && live[1] == 0 && live[2] == 0, "scoped read does not revoke previous pointer exposure")
   }
+
+  // 9. A gradient under a clip that ends within a pixel covers as much of it as a plain fill does.
+  do {
+    /// Alpha at the left edge of the clip and at its corner.
+    func edge(_ paint: (CGContext) -> Void) -> [Int] {
+      let c = CGContext(
+        data: nil, width: 20, height: 20, bitsPerComponent: 8, bytesPerRow: 80,
+        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+      )!
+      c.clip(to: CGRect(x: 4.5, y: 4.5, width: 10, height: 10))
+      paint(c)
+      return c._withBitmapReadAccess { p in [10, 15].map { Int(p.load(fromByteOffset: $0 * 80 + 4 * 4 + 3, as: UInt8.self)) } }
+    }
+    let white = CGColor(gray: 1, alpha: 1), centre = CGPoint(x: 10, y: 10)
+    let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [white, white] as CFArray, locations: [0, 1])!
+    let on: CGGradientDrawingOptions = [.drawsBeforeStartLocation, .drawsAfterEndLocation]
+    let plain = edge { $0.setFillColor(white); $0.fill(CGRect(x: 0, y: 0, width: 20, height: 20)) }
+    let linear = edge { $0.drawLinearGradient(g, start: .zero, end: CGPoint(x: 20, y: 0), options: on) }
+    let radial = edge { $0.drawRadialGradient(g, startCenter: centre, startRadius: 0, endCenter: centre, endRadius: 5, options: on) }
+    check(zip(plain, [128, 64]).allSatisfy { abs($0 - $1) <= 10 }, "half and a quarter of a pixel: \(plain)")
+    check(zip(linear, plain).allSatisfy { abs($0 - $1) <= 4 }, "linear gradient at the edge of a clip: \(linear), not \(plain)")
+    check(zip(radial, plain).allSatisfy { abs($0 - $1) <= 4 }, "radial gradient at the edge of a clip: \(radial), not \(plain)")
+  }
 }
