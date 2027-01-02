@@ -128,7 +128,7 @@ extension ModelPack {
     let archive = try PersonalArchive(models, job: converted.job, cache: cache, adapter: adapter, store: store, revision: revision, generation: generation) {
       progress(Double($0) / Double(max($1, 1)), "Building the pack…")
     }
-    progress(nil, "Checking and installing…")
+    progress(nil, "Checking and installing. This takes about a minute…")
     try store.install(
       archive.file, for: revision, expectedKind: .overlay, expectedGeneration: generation, artwork: archive.source, validate: adapter.validate)
     try? cache.clear()

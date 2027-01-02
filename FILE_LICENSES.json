@@ -7479,7 +7479,7 @@
     },
     "windows/CartridgeUI/ModelPack.swift": {
       "license": "MIT",
-      "sha256": "479c950e5d168b43f32274b8199bd39c6b7587633aced18f7abed533ba49666a",
+      "sha256": "98ff0caf3fabeaccf94182a580548efc742297d35fd6d669981dfcb09c8fa22f",
       "source": "windows/CartridgeUI/ModelPack.swift"
     },
     "windows/CartridgeUI/Network.swift": {
@@ -7899,7 +7899,7 @@
     },
     "windows/Shims/Metal/native/device.cpp": {
       "license": "MIT",
-      "sha256": "5a367af4a6f165f1b61539cf41623e478c342186ee1daaa20645dd912f5eef5e",
+      "sha256": "bda3072d9de78d8c357537796794a6c688b77ad963ba9b94383e2ab20bf6bf17",
       "source": "windows/Shims/Metal/native/device.cpp"
     },
     "windows/Shims/Metal/native/encoder.cpp": {
@@ -8334,7 +8334,7 @@
     },
     "windows/build.py": {
       "license": "MIT",
-      "sha256": "3f7de1850d79012215b719ce7c437a1c1b92936e9717380a5ac8d00333da8f1a",
+      "sha256": "60a566932e7f0191956a54b7d177b2e5a2e8e55e912ec267bbd43ab196ad7f23",
       "source": "windows/build.py"
     },
     "windows/draco.py": {

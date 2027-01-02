@@ -686,7 +686,7 @@ void mvk_wait_idle(void) {
   }
   waitFor(last);
 }
-void mvk_save_pipeline_cache(void) { saveCache(); }
+void mvk_save_pipeline_cache(void) { if (device.cacheChanged) saveCache(); }
 uint64_t mvk_allocated_bytes(void) { return device.allocated; }
 void mvk_retain(void *o) { static_cast<Object *>(o)->retain(); }
 void mvk_release(void *o) { if (o) static_cast<Object *>(o)->release(); }

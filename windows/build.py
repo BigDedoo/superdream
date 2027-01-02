@@ -191,6 +191,7 @@ def build(mods, name, check, jobs, env):
             return 0
         kind = ["-std=c++20"] if src.suffix in (".cpp", ".cc") else ["-std=gnu17"]
         return run(["clang", "-c", *kind, "-O2", "-D_DLL", "-D_MT", "-Xclang", "--dependent-lib=msvcrt", "-D_CRT_SECURE_NO_WARNINGS", "-D_USE_MATH_DEFINES",
+                    *(f"-fmacro-prefix-map={root}{end}=" for root in (LOCAL, REPO) for end in ("\\", "/")),  # assert() stores __FILE__, and with it the user's name
                     *m.cflags, *(x for i in includes for x in ("-I", i)), "-I", src.parent, src, "-o", obj], LOG / f"{name}.{src.name}.txt", env)
     with ThreadPoolExecutor(jobs) as pool:
         bad = [s.name for s, r in zip(m.native, pool.map(compile_c, m.native)) if r]
