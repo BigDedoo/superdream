@@ -25,7 +25,7 @@ import HostNative
     let places = [Bundle.main.bundleURL, Library.directory, Library.directory.appendingPathComponent("Games")]
     for place in places {
       let files = (try? FileManager.default.contentsOfDirectory(at: place, includingPropertiesForKeys: nil)) ?? []
-      if let match = files.first(where: { $0.pathExtension.lowercased() == "gba" && Self.digest($0) == EmeraldPackage.revision }) { return match }
+      if let match = files.first(where: { $0.pathExtension.lowercased() == "gba" && Self.digest($0).map(EmeraldPackage.cartridgeDigests.contains) == true }) { return match }
     }
     return nil
   }
@@ -36,7 +36,7 @@ import HostNative
     while true {
       guard let url = next else {
         let answer = ask("Choose your game", """
-          \(product) plays a Game Boy Advance cartridge image that you own. Pokémon Emerald (English) gets 3D graphics. \
+          \(product) plays a Game Boy Advance cartridge image that you own. Pokémon Emerald (English or French) gets 3D graphics. \
           All other Game Boy games run in the classic player.
           """, ["Choose a game file\n.gba, .gbc or .gb", "Quit"])
         guard answer == 0, let chosen = pick() else { return nil }
@@ -53,7 +53,7 @@ import HostNative
       }
       settings.rom = url.path
       if !automatic { settings.save() }
-      guard digest == EmeraldPackage.revision else {
+      guard EmeraldPackage.cartridgeDigests.contains(digest) else {
         try Self.classic(url)
         return nil
       }
@@ -66,6 +66,45 @@ import HostNative
     let program = Bundle.main.bundleURL.appendingPathComponent(classicName).path.replacingOccurrences(of: "/", with: "\\")
     guard hostLaunch(program, rom.path.replacingOccurrences(of: "/", with: "\\")) else {
       throw Problem("\(classicName) is missing from the program's folder.")
+    }
+  }
+
+  private static func size(_ offer: GraphicsPack.Offer) -> String {
+    "\(offer.downloadBytes / 1_000_000) MB from the project's GitHub page. Needs \(offer.requiredBytes / 1_000_000) MB of space."
+  }
+
+  private static func download(_ offer: GraphicsPack.Offer, _ pack: GraphicsPack) throws -> URL {
+    try perform("Downloading the graphics") { work in
+      let total = offer.downloadBytes, start = Date()
+      work.report(0, "Connecting…")
+      return try await pack.install(offer) { done in
+        let speed = Double(done) / max(0.1, Date().timeIntervalSince(start))
+        let left = Int(Double(total - done) / max(1, speed))
+        work.report(Double(done) / Double(total), done == total ? "Checking every file…"
+          : "\(done / 1_000_000) of \(total / 1_000_000) MB, \(left >= 90 ? "\((left + 30) / 60) minutes" : "\(left) seconds") left")
+      }
+    }
+  }
+
+  /// Offers newer graphics for a running game. True when they were installed and the title has to open again.
+  static func update(from content: URL) -> Bool {
+    let pack = GraphicsPack(for: EmeraldPackage.self)
+    do {
+      let installed = try perform("Checking the graphics") { _ in try pack.installed() }
+      guard installed?.standardizedFileURL.path.lowercased() == content.standardizedFileURL.path.lowercased() else {
+        throw Problem("This session uses graphics from \(content.path). Only graphics that \(product) installs itself can be updated.")
+      }
+      guard let offer = try perform("Looking for new graphics", { _ in try await pack.update() }) else {
+        _ = ask("The graphics are up to date", "New graphics appear on the superdream project's GitHub page.", ["Close"])
+        return false
+      }
+      guard ask("New graphics are available", "Your saves and imported models stay as they are.",
+        ["Download\n" + size(offer), "Not now"]) == 0 else { return false }
+      _ = try download(offer, pack)
+      return true
+    } catch is CancellationError { return false } catch {
+      _ = ask("The graphics were not updated", "\(error.localizedDescription)\n\nThe installed graphics still work.", icon: .warning, ["Close"])
+      return false
     }
   }
 
@@ -98,22 +137,13 @@ import HostNative
     while true {
       do {
         let offer = try? perform("Looking for the graphics") { _ in try await pack.offer() }
-        let megabytes = offer.map { "\($0.downloadBytes / 1_000_000) MB from the project's GitHub page. Needs \($0.requiredBytes / 1_000_000) MB of space." }
+        let megabytes = offer.map(Self.size)
         let answer = ask("Install the 3D graphics", "They are made by the superdream project and contain nothing from the cartridge.",
           ["Download\n" + (megabytes ?? "GitHub cannot be reached at the moment. Try again."), "Use a file\nA .prismpack that you already have", "Play without them\nThe original picture, in the classic player"])
         switch answer {
         case 0:
           guard let offer else { continue }
-          return try perform("Downloading the graphics") { work in
-            let total = offer.downloadBytes, start = Date()
-            work.report(0, "Connecting…")
-            return try await pack.install(offer) { done in
-              let speed = Double(done) / max(0.1, Date().timeIntervalSince(start))
-              let left = Int(Double(total - done) / max(1, speed))
-              work.report(Double(done) / Double(total), done == total ? "Checking every file…"
-                : "\(done / 1_000_000) of \(total / 1_000_000) MB, \(left >= 90 ? "\((left + 30) / 60) minutes" : "\(left) seconds") left")
-            }
-          }
+          return try Self.download(offer, pack)
         case 1:
           guard let path = pick(pack: true) else { continue }
           let file = Self.url(path)

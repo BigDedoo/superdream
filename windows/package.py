@@ -104,7 +104,7 @@ README = """@NAME@ for Windows
 @LINE@
 @ABOUT@
 Unpack the whole folder first. Then start @NAME@.exe and choose a cartridge image that you own. Pokemon Emerald
-(English, revision 0) is played with 3D graphics@PACK@. Every other Game Boy,
+(English or French, revision 0) is played with 3D graphics@PACK@. Every other Game Boy,
 Game Boy Color or Game Boy Advance game opens in @NAME@-classic.exe. This folder contains no games.
 
 The Pokemon and trainers in 3D battles are placeholders by design. The graphics contain no Nintendo models.

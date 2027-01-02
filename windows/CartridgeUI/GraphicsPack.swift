@@ -4,7 +4,7 @@ import Foundation
 
 public struct GraphicsPack: Sendable {
   /// The iOS app version whose pack format and validators this port was built from.
-  static let appVersion = "0.1.0"
+  static let appVersion = "0.1.1"
 
   public struct Offer: Sendable {
     let pack: PackDownload
@@ -46,6 +46,14 @@ public struct GraphicsPack: Sendable {
   /// Reads the signed catalog from the project's GitHub releases.
   public func offer() async throws -> Offer? {
     try await PackCatalog.lookup(for: revision).map { Offer(pack: $0) }
+  }
+
+  /// The published graphics, if they are newer than the installed ones. Same rule as the iOS app. Imported models are carried over.
+  public func update() async throws -> Offer? {
+    guard let current = try store.status(for: revision), !current.isDisabled, let pack = try await PackCatalog.lookup(for: revision),
+      pack.generation != current.base, pack.graphicsVersion > current.graphicsVersion
+    else { return nil }
+    return Offer(pack: pack)
   }
 
   /// `progress` receives downloaded bytes on a background queue. Nothing becomes visible until every check has passed.

@@ -21,7 +21,7 @@ bool hostStart(void) {
   SDL_SetHint(SDL_HINT_WINDOWS_CLOSE_ON_ALT_F4, "1");
   // SDL's main wrapper is not used, because Swift owns the entry point.
   SDL_SetMainReady();
-  SDL_SetAppMetadata(productName(), "0.1.0", NULL);
+  SDL_SetAppMetadata(productName(), "0.1.1", NULL);
   return SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD);
 }
 

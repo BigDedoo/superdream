@@ -217,10 +217,11 @@ import UIKit
         Arrows or WASD walk. X is A, Z is B, Q and E are L and R, Enter is Start, Backspace is Select.
         Tab (hold) or F3 (toggle) for 4x fast forward. F1 original or 3D picture, F11 full screen, F12 screenshot, F2 uses A and S as L and R, F8 keeps running in the background.
         """
-      switch ask("Paused", keys, ["Continue", "Import models…", "Open another game…", "Quit"]) {
+      switch ask("Paused", keys, ["Continue", "Import models…", "Look for new graphics…", "Open another game…", "Quit"]) {
       case 1: if Importer(game: game, content: content).run() { open(game.url.path) }
-      case 2: if let path = pick(from: game.url.deletingLastPathComponent().path) { open(path) }
-      case 3: next = .quit
+      case 2: if Launcher.update(from: content) { open(game.url.path) }
+      case 3: if let path = pick(from: game.url.deletingLastPathComponent().path) { open(path) }
+      case 4: next = .quit
       default: break
       }
     }

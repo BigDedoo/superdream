@@ -20,6 +20,7 @@ enum Symbols {
     "xmark": "s1.3 M 5 5 L 19 19 M 19 5 L 5 19",
     "xmark.circle.fill": disc + "c M 8.3 8.3 L 15.7 15.7 M 15.7 8.3 L 8.3 15.7",
     "checkmark": "s1.3 M 4 13 L 9.5 19 L 20 4.5",
+    "checkmark.circle.fill": disc + "c M 7.2 12.6 L 10.7 16.2 L 16.9 8.2",
     "checkmark.seal.fill":
       "f M 12 1.5 L 14.9 3.9 L 18.7 3.6 L 19.6 7.3 L 22.8 9.3 L 21.4 12.8 L 22.8 16.2 L 19.6 18.2 L 18.7 21.9 L 14.9 21.6 L 12 24 L 9.1 21.6 L 5.3 21.9 L 4.4 18.2 L 1.2 16.2 L 2.6 12.8 L 1.2 9.3 L 4.4 7.3 L 5.3 3.6 L 9.1 3.9 Z c M 7.5 13 L 11 16.8 L 16.5 8.8",
     "plus": "s1.3 M 12 4 L 12 20 M 4 12 L 20 12",

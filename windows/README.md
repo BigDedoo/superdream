@@ -2,7 +2,7 @@
 
 Two programs share one data folder:
 
-- `superdream.exe` runs the iOS app's own code for Pokémon Emerald (English) with 3D graphics, over the frameworks in
+- `superdream.exe` runs the iOS app's own code for Pokémon Emerald (English or French) with 3D graphics, over the frameworks in
   `windows/Shims`. It needs a graphics card with a Vulkan 1.3 driver.
 - `superdream-classic.exe` shows the original picture of any Game Boy, Game Boy Color or Game Boy Advance game. It uses only
   the emulator bridge in `ios/Console/Core.c` and SDL3. The launcher opens it for every game that has no 3D version.
@@ -92,8 +92,10 @@ Everything is below `%LOCALAPPDATA%\SuperdreamPort`, or the folder in `SD_DATA`.
 | `Cache/` | Models in preparation. Emptied after they are installed |
 | `superdream.json`, `classic.ini` | Settings and the last game |
 
+The iOS app's rolling autosaves are not in this version.
+
 The battery save is written while you play, shortly after the game saves, so it survives a crash of the program.
-The graphics come from the project's GitHub releases. The signed catalog, every part and every file are verified
+The graphics come from the project's GitHub releases. `Esc`, **Look for new graphics…** updates them. The signed catalog, every part and every file are verified
 with the iOS app's own installer before they are used.
 
 ## Automated runs
