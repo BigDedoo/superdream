@@ -1509,7 +1509,7 @@
     },
     "ios/Packages/Emerald/Sources/BattleStagePlate.swift": {
       "license": "PolyForm-Noncommercial-1.0.0",
-      "sha256": "f324c29e9f01d99a4aebb9edef162b277f2795940a7c05860b6a0e5dee45d3d3",
+      "sha256": "7688a31d6c371c0931a9dd9d98dccee30333701a969ad2ca8548ae0526c4d85b",
       "source": "ios/Packages/Emerald/Sources/BattleStagePlate.swift"
     },
     "ios/Packages/Emerald/Sources/BeautiflyRig.swift": {
@@ -2159,7 +2159,7 @@
     },
     "ios/Packages/Emerald/Sources/Duel.swift": {
       "license": "PolyForm-Noncommercial-1.0.0",
-      "sha256": "12e92f64bed48e2f3d68a1bd07b27d71a5af7965910951f2c3867f9bb792652c",
+      "sha256": "dfb32cf465554c2eddb44095aae504559dd4393658e78567f803513d96686a72",
       "source": "ios/Packages/Emerald/Sources/Duel.swift"
     },
     "ios/Packages/Emerald/Sources/DustoxRig.swift": {
@@ -2749,12 +2749,12 @@
     },
     "ios/Packages/Emerald/Sources/IndexBook.c": {
       "license": "PolyForm-Noncommercial-1.0.0",
-      "sha256": "23edc44e66a936922e4ebe10d468079247c76e457ebb3d80adf08eaa59275bf4",
+      "sha256": "762cfa342d729030573e5dbebd82a4489ab3071d6e7f05b74f038bd395531d78",
       "source": "ios/Packages/Emerald/Sources/IndexBook.c"
     },
     "ios/Packages/Emerald/Sources/IndexBook.h": {
       "license": "PolyForm-Noncommercial-1.0.0",
-      "sha256": "925ccef9151271cad41f1d8919ab4884ed5eb447414b064454e7142e0b0628e2",
+      "sha256": "103aa0170e942ce8f458d46015b45f72bc0864260d7c8c419566c0cd183e6f9f",
       "source": "ios/Packages/Emerald/Sources/IndexBook.h"
     },
     "ios/Packages/Emerald/Sources/IndexBook.swift": {
@@ -5192,6 +5192,11 @@
       "sha256": "2630576af5c4357e16a6dda0b256b8d164725abf8324f0b6e98948cf27624bd9",
       "source": "ios/Packages/Emerald/Tests/BattleMenus.c"
     },
+    "ios/Packages/Emerald/Tests/Caught.c": {
+      "license": "PolyForm-Noncommercial-1.0.0",
+      "sha256": "c561f0cda7ab46a0bee7d8da1d68db60ff2a9a535c249fe3dcb6164f436dd511",
+      "source": "ios/Packages/Emerald/Tests/Caught.c"
+    },
     "ios/Packages/Emerald/Tests/ItemStorage.c": {
       "license": "PolyForm-Noncommercial-1.0.0",
       "sha256": "58dc79e38b17ed5e44129b5c3b07ee28cf57828bb933ce5ecd4c98b86f8c1ba1",
@@ -5429,7 +5434,7 @@
     },
     "ios/Tests/test_emerald.py": {
       "license": "MIT",
-      "sha256": "3d063b9f0e90e7e10027693db3533a79f0561f1e5c4f21d2cfdce4c4d71fddac",
+      "sha256": "daef3c13decc25a4fddf374fb259c97d615b63d5332d34aa8c4b42f75b5c64f7",
       "source": "ios/Tests/test_emerald.py"
     },
     "ios/Tests/test_pack_download.py": {
