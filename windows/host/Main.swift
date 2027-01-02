@@ -32,6 +32,7 @@ import HostNative
     var launcher = Launcher(settings: .load(), automatic: automatic)
     var path = options.rom
     while let game = try launcher.cartridge(path), let content = try launcher.graphics(for: game) {
+      try Resume.check(game.digest, in: Library.directory)
       // The classic player's stamp describes the state it kept. This program is about to replace that state.
       try? FileManager.default.removeItem(at: Library.directory.appendingPathComponent(game.digest + "-v1.state.sha256"))
       let player = try Player(game, content: content, options: options, settings: launcher.settings)

@@ -20,6 +20,9 @@ int sd_stat(const char *path, sd_file_info *info);
 int sd_rename(const char *from, const char *to);
 int sd_unlink(const char *path);
 int sd_touch(const char *path, int64_t ticks);  // FILETIME ticks since 1601, 0 means now
+// Extended attributes are NTFS alternate data streams. They survive a rename, like on APFS.
+int64_t sd_getxattr(const char *path, const char *name, void *bytes, size_t count);
+int sd_setxattr(const char *path, const char *name, const void *bytes, size_t count);
 int64_t sd_read(int fd, void *bytes, size_t count);
 int64_t sd_write(int fd, const void *bytes, size_t count);
 void *sd_mmap(size_t length, int protection, int flags, int fd, int64_t offset);
