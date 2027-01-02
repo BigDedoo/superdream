@@ -2214,7 +2214,7 @@
     },
     "ios/Packages/Emerald/Sources/EncounterHUD.swift": {
       "license": "PolyForm-Noncommercial-1.0.0",
-      "sha256": "53f93cc3a602030ad50706b93b96205ffccbf275ab60fe072d1f7194c187cd40",
+      "sha256": "e0bc397be007436d4c11c0a0284777658660f93ea5fc293a927bcd5b01c22468",
       "source": "ios/Packages/Emerald/Sources/EncounterHUD.swift"
     },
     "ios/Packages/Emerald/Sources/Evolution.c": {
