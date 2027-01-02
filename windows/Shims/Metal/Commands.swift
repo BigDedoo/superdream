@@ -16,7 +16,7 @@ final class VulkanCommands: MTLCommandBuffer, @unchecked Sendable {
   private var start = 0.0, end = 0.0, kernelStart = 0.0, kernelEnd = 0.0
   private var scheduledHandlers = [MTLCommandBufferHandler](), completedHandlers = [MTLCommandBufferHandler]()
   private var drawables = [() -> Void]()
-  private var submitted = false, scheduled = false, finished = false
+  private var submitted = false, handedOver = false, scheduled = false, finished = false
 
   init?(_ queue: VulkanQueue) {
     guard let handle = mvk_commands_create() else { return nil }
@@ -32,8 +32,22 @@ final class VulkanCommands: MTLCommandBuffer, @unchecked Sendable {
   var kernelStartTime: Double { lock.withLock { kernelStart } }
   var kernelEndTime: Double { lock.withLock { kernelEnd } }
 
-  func addScheduledHandler(_ block: @escaping MTLCommandBufferHandler) { lock.withLock { scheduledHandlers.append(block) } }
-  func addCompletedHandler(_ block: @escaping MTLCommandBufferHandler) { lock.withLock { completedHandlers.append(block) } }
+  // A handler that comes too late runs at once. `await completed()` after commit() may find the GPU already done.
+  func addScheduledHandler(_ block: @escaping MTLCommandBufferHandler) {
+    let late = lock.withLock {
+      if !handedOver { scheduledHandlers.append(block) }
+      return handedOver
+    }
+    if late { block(self) }
+  }
+  func addCompletedHandler(_ block: @escaping MTLCommandBufferHandler) {
+    let late = lock.withLock {
+      let late = state == .completed || state == .error
+      if !late { completedHandlers.append(block) }
+      return late
+    }
+    if late { block(self) }
+  }
   /// As in Metal, this is a shorthand for a scheduled handler. It runs inside of commit(), on the
   /// thread that commits, once the GPU has the commands.
   func present(_ drawable: MTLDrawable) { drawables.append { drawable.present() } }
@@ -53,7 +67,7 @@ final class VulkanCommands: MTLCommandBuffer, @unchecked Sendable {
     if state == .committed { state = .scheduled }
     kernelEnd = mvk_now()
     let handlers = scheduledHandlers, shown = drawables
-    (scheduledHandlers, drawables) = ([], [])
+    (scheduledHandlers, drawables, handedOver) = ([], [], true)
     lock.unlock()
     for show in shown { show() }
     for handler in handlers { handler(self) }

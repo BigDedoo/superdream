@@ -123,9 +123,11 @@ func memory() {
     let done = DispatchSemaphore(value: 0)
     Task.detached {
       let b = queue.makeCommandBuffer()!, e = b.makeBlitCommandEncoder()!
-      e.endEncoding(); b.commit(); await b.completed(); done.signal()
+      e.endEncoding(); b.commit(); await b.completed()
+      b.waitUntilCompleted(); await b.completed(); await b.scheduled()  // long after the fact
+      done.signal()
     }
-    check(done.wait(timeout: .now() + 5) == .success, "await completed()")
+    check(done.wait(timeout: .now() + 5) == .success, "await completed(), also when the GPU was faster")
     check((try? library.makeFunction(name: "nothing", constantValues: MTLFunctionConstantValues())) == nil && library.functionNames.contains("paint"), "names")
     let text = "#include <metal_stdlib>\nkernel void paint(texture2d<float, access::write> t [[texture(0)]]) { }"
     check((try? device.makeLibrary(source: text, options: nil))?.functionNames == ["paint"], "makeLibrary(source:)")
