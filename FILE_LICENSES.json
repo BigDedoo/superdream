@@ -7714,8 +7714,13 @@
     },
     "windows/Shims/CoreText/Font.swift": {
       "license": "MIT",
-      "sha256": "40eaf8882ec03be4e42fa2e2dff152654956a92499bc79e1d3fae476f923ef6d",
+      "sha256": "4eca066f4b254f45d7f8f12df26dedab1b391f1e625088bdb396224cbfb415b8",
       "source": "windows/Shims/CoreText/Font.swift"
+    },
+    "windows/Shims/CoreText/FontMapping.swift": {
+      "license": "MIT",
+      "sha256": "d64b39c9e33705556936f0952719da861361db2327f901c79f37a550fac3a4a0",
+      "source": "windows/Shims/CoreText/FontMapping.swift"
     },
     "windows/Shims/CoreText/Line.swift": {
       "license": "MIT",
