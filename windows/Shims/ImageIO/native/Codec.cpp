@@ -40,6 +40,7 @@ SDDecoder *SDDecoderCreate(const void *bytes, size_t length) {
   else if (starts(p, length, "GIF8", 4)) d->type = SDImageGIF;
   else if (starts(p, length, "BM", 2)) d->type = SDImageBMP;
   else if (starts(p, length, "II*\0", 4) || starts(p, length, "MM\0*", 4)) d->type = SDImageTIFF;
+  else if (length >= 12 && starts(p, length, "RIFF", 4) && !memcmp(p + 8, "WEBP", 4)) d->type = SDImageWebP;
   d->decoder->GetFrameCount(&d->count);
   return d.release();
 }

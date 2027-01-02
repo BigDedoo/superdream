@@ -66,6 +66,27 @@ PATCHES = {
         # A plain Windows program has no Info.plist.
         ('"CFBundleShortVersionString") as? String ?? "0.0.0"', '"CFBundleShortVersionString") as? String ?? GraphicsPack.appVersion'),
     ],
+    "Console/ModelSource.swift": [
+        ("import Foundation\n", "import Foundation; import FoundationNetworking\n"),
+        # Windows' URLSession never calls a delegate that belongs to one task.
+        ("return URLSession(configuration: config)", "return URLSession(configuration: config, delegate: TaskDelegates(), delegateQueue: nil)"),
+        # As in ContentStore: metadata comes from the handle, which owns the descriptor.
+        ("guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG,\n          info.st_dev",
+         "guard fstat(handle, &info) == 0, info.st_mode & S_IFMT == S_IFREG,\n          info.st_dev"),
+        ("      var info = stat()\n      guard fstat(fd, &info) == 0",
+         "      let file = FileHandle(fileDescriptor: fd, closeOnDealloc: true); var info = stat()\n      guard fstat(file, &info) == 0"),
+        ("        close(fd)\n", "        try? file.close()\n"),
+        ("      return FileHandle(fileDescriptor: fd, closeOnDealloc: true)\n", "      return file\n"),
+    ],
+    "Console/PersonalImport.swift": [
+        # Windows has no security-scoped bookmarks. A path is enough to open a file again.
+        ("var stale = false\n", "\n"),
+        ("resolvingBookmarkData: data, options: [.withoutUI],\n          relativeTo: nil, bookmarkDataIsStale: &stale)",
+         "fileURLWithPath:\n          String(decoding: data, as: UTF8.self))"),
+        ("guard !stale, url.isFileURL", "guard url.isFileURL"),
+        ("return try file.bookmarkData(\n        options: .minimalBookmark, includingResourceValuesForKeys: nil, relativeTo: nil)",
+         "return\n        Data(file.path.utf8)"),
+    ],
     "Console/Library/DeckShell.swift": [
         # package.py stores the photographs as PNG. Windows has no HEIF decoder of its own.
         ('".png" : ".heic"', '".png" : ".png"'),

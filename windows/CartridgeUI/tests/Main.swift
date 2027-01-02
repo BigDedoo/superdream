@@ -1,6 +1,7 @@
 // Installer, signature and save tests against real files. Run with tests/run.py <folder with base.prismpack, packs.json*> <scratch folder>.
 import Darwin
 import Foundation
+import UIKit
 
 nonisolated(unsafe) var failures = 0
 func check(_ name: String, _ good: Bool) {
@@ -94,6 +95,77 @@ func fails(_ body: () throws -> Void) -> Bool { do { try body(); return false } 
     check("ten copies kept, oldest dropped", left.count == 10 && left[0] == "2001-01-01 00-00-05.sav")
   }
 
+  /// Two appearances, and a conversion that only copies the file.
+  struct Roster: PersonalArtwork {
+    let version = "test", slots = [PersonalSlot(id: "a", name: "Mr. Box", detail: "#122"), PersonalSlot(id: "b", name: "Duck", detail: "#54 · Shiny")]
+    func installedModels(in directory: URL) throws -> [InstalledModel] { [] }
+    func component(for path: String) -> ArtworkComponent? { nil }
+    func propose(_ path: String) -> [String] { path.hasSuffix("Box.glb") ? ["a"] : path.hasSuffix("Duck.glb") ? ["b"] : [] }
+    func convert(_ bytes: Data, slot: String, to folder: URL) throws -> MotionReport {
+      if bytes.count == 64 { throw ImportProblem.invalid }
+      try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+      try bytes.write(to: folder.appendingPathComponent("model.bin"))
+      return MotionReport(slot == "a" ? .partial : .staticPose, note: "")
+    }
+    func assemble(_ models: [String: URL], to folder: URL) throws {}
+    func validate(_ folder: URL) throws {}
+    @MainActor func preview(_ slot: String, in folder: URL) -> UIViewController? { nil }
+  }
+
+  static func glb(_ size: Int) -> Data {
+    var data = Data()
+    for word in [0x4654_6C67, 2, size, size - 20, 0x4E4F_534A] { withUnsafeBytes(of: UInt32(word).littleEndian) { data.append(contentsOf: $0) } }
+    return data + Data(repeating: 32, count: size - 20)
+  }
+
+  static func models(_ scratch: URL, network: Bool) async throws {
+    let fm = FileManager.default, root = scratch.appendingPathComponent("models ü", isDirectory: true)
+    try? fm.removeItem(at: root)
+    try fm.createDirectory(at: root.appendingPathComponent("in/deep"), withIntermediateDirectories: true)
+    let box = root.appendingPathComponent("in/Box.glb"), duck = root.appendingPathComponent("in/deep/Duck.glb")
+    try glb(4096).write(to: box)
+    try glb(600_000).write(to: duck)
+    try glb(4096).write(to: root.appendingPathComponent("in/Other.glb"))
+    let pack = ModelPack(
+      adapter: Roster(), store: ContentStore(storage: root), revision: revision, generation: "g",
+      cache: PersonalCache(revision: revision, generation: "g", version: "test", root: root.appendingPathComponent("Cache")), layers: 0)
+    let folder = try await pack.scan(.folder(root.appendingPathComponent("in")))
+    check("folder: two matches, one stranger", folder.matches.map(\.slot) == ["a", "b"] && folder.unmatched == 1 && folder.conflicts == 0)
+    check("select everything", ModelPack.select(folder.matches, " ").count == 2)
+    check("select by name", ModelPack.select(folder.matches, "mr box, nobody").map(\.slot) == ["a"])
+    check("select by number and range", ModelPack.select(folder.matches, "#54").map(\.slot) == ["b"] && ModelPack.select(folder.matches, "100-130").map(\.slot) == ["a"])
+    let done = try await pack.convert(folder.matches, of: folder) { _, _ in }
+    for item in done.skipped { print("  ", item.name, item.reason) }
+    check("converted", done.moving == 1 && done.still == 1 && done.skipped.isEmpty)
+    check("conversion read the whole file", try done.models.count == 2 && Data(contentsOf: done.models[1].folder.appendingPathComponent("model.bin")) == Data(contentsOf: duck))
+    try glb(64).write(to: box)
+    let files = try await pack.scan(.files([box, duck]))
+    let partial = try await pack.convert(files.matches, of: files) { _, _ in }
+    check("a bad model is skipped, the others stay", partial.skipped.map(\.name) == ["Mr. Box #122"] && partial.still == 1)
+    try glb(128).write(to: box)
+    let changed = try await pack.convert(files.matches, of: files) { _, _ in }
+    check("a file that changed after the scan is skipped", changed.skipped.count == 1)
+    let twins = root.appendingPathComponent("in/deep/Box.glb")
+    try glb(4096).write(to: twins)
+    let both = try await pack.scan(.folder(root.appendingPathComponent("in")))
+    check("competing files are left out", both.conflicts == 2 && both.matches.map(\.slot) == ["b"])
+    try fm.removeItem(at: twins)
+    let zip = root.appendingPathComponent("all.zip"), p = Process()
+    p.executableURL = URL(fileURLWithPath: "C:/Windows/System32/tar.exe")
+    p.arguments = ["-a", "-cf", zip.path, "-C", root.appendingPathComponent("in").path, "deep/Duck.glb", "Box.glb"]
+    try p.run(); p.waitUntilExit()
+    let archive = try await pack.scan(.zip(zip))
+    let unpacked = try await pack.convert(archive.matches, of: archive) { _, _ in }
+    check("zip", archive.matches.count == 2 && unpacked.models.count == 2)
+    check("zip content", try unpacked.models.count == 2 && Data(contentsOf: unpacked.models[1].folder.appendingPathComponent("model.bin")) == Data(contentsOf: duck))
+    do { _ = try await pack.scan(.repository(URL(string: "https://example.com/a/b")!)); check("only GitHub links", false) } catch { check("only GitHub links", true) }
+    guard network else { return }
+    // Khronos' public glTF samples.
+    let web = try await pack.scan(.repository(URL(string: "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Duck")!))
+    let loaded = try await pack.convert(web.matches, of: web) { _, _ in }
+    check("GitHub folder", web.matches.count == 1 && loaded.models.count == 1 && loaded.models[0].bytes > 50_000)
+  }
+
   @MainActor static func input() {
     var keys: Int32 = 512, taps: Int32 = 0, stick = SIMD2<Float>(0.5, 0)
     HostInput.merge(&keys, &taps, &stick)
@@ -143,6 +215,7 @@ func fails(_ body: () throws -> Void) -> Bool { do { try body(); return false } 
     try files(root.appendingPathComponent("files").created())
     try saves(root.appendingPathComponent("saves").created())
     await input()
+    try await models(root, network: CommandLine.arguments.contains("--network"))
 
     let storage = try root.appendingPathComponent("store").created()
     nonisolated(unsafe) var validations = 0

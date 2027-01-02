@@ -53,6 +53,7 @@ public final class CGImageSource: @unchecked Sendable {
     case SDImageGIF: return "com.compuserve.gif"
     case SDImageBMP: return "com.microsoft.bmp"
     case SDImageTIFF: return "public.tiff"
+    case SDImageWebP: return "org.webmproject.webp"
     default: return nil
     }
   }

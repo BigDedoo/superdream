@@ -10,7 +10,7 @@ edited. A patch that no longer matches its source stops the build.
 | --- | --- |
 | Entry point, window, clock, input, launcher | `windows/host/*.swift`, SDL and dialogs in `*.c` |
 | Classic player | `windows/host/classic` |
-| `CartridgeUI` | `windows/CartridgeUI` plus the originals `Package`, `InstalledContent`, `ContentStore`, `PackDownload`, `PersonalArtwork` and `Library/DeckShell` from `ios/Console` |
+| `CartridgeUI` | `windows/CartridgeUI` plus the originals `Package`, `InstalledContent`, `ContentStore`, `PackDownload`, `PersonalArtwork`, `ModelSource`, `PersonalImport` and `Library/DeckShell` from `ios/Console` |
 | Additions to the title | `windows/Emerald/*.swift`, compiled into the Emerald module |
 
 `superdream.exe`: `Launcher` finds the game and the graphics, `Player` opens the window, calls `metalAttachWindow`, then
@@ -125,6 +125,8 @@ Selector sites: `PersonalPreview` 227, 231, 232, 240; `App` 335, 338, 340; `Berr
 | `TransformGroups.swift` | narrows `Int` arguments to `Int32` where `TransformReader.h` uses C `long` (32-bit on Windows LLP64) |
 | `ContentStore.swift` | `fstat` asks the `FileHandle`, because Foundation closes the descriptor it was made from on Windows |
 | `PackDownload.swift` | imports `FoundationNetworking`; the app version comes from `GraphicsPack.appVersion`, since there is no Info.plist |
+| `ModelSource.swift` | as `ContentStore.swift` and `PackDownload.swift`; its session passes callbacks to the delegate of each task, which Windows' `URLSession` ignores |
+| `PersonalImport.swift` | a saved plan keeps the path of a folder instead of a security-scoped bookmark |
 | `DeckShell.swift` | photographs are `.png`. `package.py` converts them |
 
 In addition, `build.py` replaces `ios/Packages/Emerald/Sources/Packs.c` (which uses `<arm_neon.h>`) with the portable C implementation in `windows/Emerald/Packs.c`, and uses `windows/Emerald/include/GameBridge.h` so `emeraldMenuText` from `CartridgeText.h` is imported into Swift while `windows/Emerald/Windows.swift` supplies `cartridgeText(_:)` / `cartridgeText(_:until:)` and `ProcessInfo.isLowPowerModeEnabled`.

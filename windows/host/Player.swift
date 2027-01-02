@@ -13,6 +13,7 @@ import UIKit
   private(set) var settings: Settings
   private let options: Options
   private let game: Cartridge
+  private let content: URL
   private let controller: UIViewController & GameSession
   private let stage: HostWindow
   private var next: Next?
@@ -24,7 +25,7 @@ import UIKit
   private static weak var current: Player?
 
   init(_ game: Cartridge, content: URL, options: Options, settings: Settings) throws {
-    (self.game, self.options, self.settings) = (game, options, settings)
+    (self.game, self.content, self.options, self.settings) = (game, content, options, settings)
     automatic = options.frames > 0
     var width = Int32(options.width), height = Int32(options.height)
     if width == 0, let w = settings.window, w.count == 2, !automatic { (width, height) = (Int32(w[0]), Int32(w[1])) }
@@ -68,6 +69,7 @@ import UIKit
     defer {
       hostWhileResizing(nil)
       metalWaitUntilIdle()
+      metalSavePipelineCache()  // the process ends without exit handlers, see Main.swift
       metalDetachWindow()
       hostClose()
     }
@@ -215,9 +217,10 @@ import UIKit
         Arrows or WASD walk. X is A, Z is B, Q and E are L and R, Enter is Start, Backspace is Select.
         Tab (hold) or F3 (toggle) for 4x fast forward. F1 original or 3D picture, F11 full screen, F12 screenshot, F2 uses A and S as L and R, F8 keeps running in the background.
         """
-      switch ask("Paused", keys, ["Continue", "Open another game…", "Quit"]) {
-      case 1: if let path = pick(from: game.url.deletingLastPathComponent().path) { open(path) }
-      case 2: next = .quit
+      switch ask("Paused", keys, ["Continue", "Import models…", "Open another game…", "Quit"]) {
+      case 1: if Importer(game: game, content: content).run() { open(game.url.path) }
+      case 2: if let path = pick(from: game.url.deletingLastPathComponent().path) { open(path) }
+      case 3: next = .quit
       default: break
       }
     }

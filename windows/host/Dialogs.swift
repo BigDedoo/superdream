@@ -19,6 +19,25 @@ enum Icon: Int32 { case plain = 0, warning, error, shield }
   return String(cString: path)
 }
 
+/// Several .glb files or one .zip.
+@MainActor func pickModels() -> [String] {
+  guard let list = hostPick(2, nil) else { return [] }
+  defer { free(list) }
+  return String(cString: list).split(separator: "\n").map(String.init)
+}
+
+@MainActor func pickFolder(_ title: String) -> String? {
+  guard let path = hostPickFolder(title) else { return nil }
+  defer { free(path) }
+  return String(cString: path)
+}
+
+@MainActor func prompt(_ title: String, _ text: String, accept: String) -> String? {
+  guard let line = hostPrompt(title, text, accept) else { return nil }
+  defer { free(line) }
+  return String(cString: line).trimmingCharacters(in: .whitespacesAndNewlines)
+}
+
 /// Progress of work on another thread, read by the dialog on the main thread.
 final class Work: @unchecked Sendable {
   private let lock = NSLock()

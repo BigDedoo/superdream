@@ -12,6 +12,10 @@ struct Options {
   var width = 0, height = 0
   var scale = 0.0
   var original = false, windowed = false, every = 0
+  /// Personal models to install before the game opens: .glb files, a .zip, a folder or a GitHub link.
+  var models = [String]()
+  var only: String?
+  var removeModels = false
 
   static let usage = """
     superdream [game.gba] [options]
@@ -23,6 +27,9 @@ struct Options {
       --scale K           pixels per point of the interface
       --original          begin with the original picture
       --windowed          run --frames in real time, in a window with sound
+      --import SOURCE     install your own models: a .glb file (repeat for more), a .zip, a folder or a GitHub link
+      --only LIST         with --import: only these Pokémon, such as "Treecko, 25, 255-260"
+      --remove-models     remove all imported models
     Environment: SD_CONTENT (extracted graphics), SD_DATA (saves and settings), SD_SHADERS, SD_HARDWARE
 
     """
@@ -52,6 +59,9 @@ struct Options {
         scale = k
       case "--original": original = true
       case "--windowed": windowed = true
+      case "--import": models.append(try value(a))
+      case "--only": only = try value(a)
+      case "--remove-models": removeModels = true
       // The title reads some options of the iOS app itself, such as -UITest and -Touch.
       case _ where a.hasPrefix("--"): throw Problem("Unknown option \(a)")
       case _ where a.hasPrefix("-"): break

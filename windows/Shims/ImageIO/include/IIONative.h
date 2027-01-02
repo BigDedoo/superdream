@@ -7,7 +7,7 @@ extern "C" {
 #endif
 
 typedef struct SDDecoder SDDecoder;
-enum { SDImagePNG = 1, SDImageJPEG, SDImageGIF, SDImageBMP, SDImageTIFF, SDImageOther };
+enum { SDImagePNG = 1, SDImageJPEG, SDImageGIF, SDImageBMP, SDImageTIFF, SDImageWebP, SDImageOther };
 typedef struct {
   int width, height;
   int depth;        // bits per component in the file

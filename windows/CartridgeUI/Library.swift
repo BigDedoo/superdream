@@ -70,3 +70,10 @@ extension URL {
 public enum GameAudioSession {
   public static func activate() throws {}
 }
+
+/// Windows grants access by account. There is no sandbox to extend.
+extension URL {
+  static var cachesDirectory: URL { Library.directory.appendingPathComponent("Cache", isDirectory: true) }
+  func startAccessingSecurityScopedResource() -> Bool { false }
+  func stopAccessingSecurityScopedResource() {}
+}
