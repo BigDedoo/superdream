@@ -8234,7 +8234,7 @@
     },
     "windows/Shims/UIKit/UIText.swift": {
       "license": "MIT",
-      "sha256": "508fa7f1c76dedf5a6cdc69b7234fd4e26e308d9667e28f55e2cd88644396fb0",
+      "sha256": "ed2e137d4ddc0940929fbff716e1b158aa6a64c1ea9c0d19c2f86b922c6b018a",
       "source": "windows/Shims/UIKit/UIText.swift"
     },
     "windows/Shims/UIKit/UITraits.swift": {
@@ -8269,7 +8269,7 @@
     },
     "windows/Shims/UIKit/tests/Behaviour.swift": {
       "license": "MIT",
-      "sha256": "74ab6607008b403ed4e7cf6e6d8ecae4b3aba3a0181a549297413596637b27dd",
+      "sha256": "8a179700e51a6ccde0c9a07b200bf38a5b96d30f3cec5fe9e71f5d4fed23cfd9",
       "source": "windows/Shims/UIKit/tests/Behaviour.swift"
     },
     "windows/Shims/UIKit/tests/Pictures.swift": {

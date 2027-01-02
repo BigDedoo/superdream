@@ -448,6 +448,24 @@ extension String {
 
 // MARK: - Label
 
+/// NSAttributedString.isEqual(to:) stops the program outside Apple's platforms (Swift 6.4.4) if the text is a copy or has several runs,
+/// and an attribute is an object of a Swift subclass of NSObject, such as a colour. Whether the two are equal makes no difference.
+private func sameText(_ a: NSAttributedString, _ b: NSAttributedString) -> Bool {
+  guard a.length == b.length, a.string.utf16.elementsEqual(b.string.utf16) else { return false }
+  var at = 0
+  while at < a.length {
+    var one = NSRange(), other = NSRange()
+    let x = a.attributes(at: at, effectiveRange: &one), y = b.attributes(at: at, effectiveRange: &other)
+    guard x.count == y.count, x.allSatisfy({ key, value in
+      guard let second = y[key] else { return false }
+      if let value = value as? AnyHashable, let second = second as? AnyHashable { return value == second }
+      return value as AnyObject === second as AnyObject
+    }) else { return false }
+    at = max(at + 1, min(NSMaxRange(one), NSMaxRange(other)))
+  }
+  return true
+}
+
 @preconcurrency @MainActor open class UILabel: UIView {
   private var plain: String?, rich: NSAttributedString?
   open var text: String? {
@@ -461,7 +479,7 @@ extension String {
   open var attributedText: NSAttributedString? {
     get { rich ?? plain.map { NSAttributedString(string: $0, attributes: [.font: font!, .foregroundColor: textColor!]) } }
     set {
-      if let newValue, let rich, newValue.isEqual(to: rich) { return }
+      if let newValue, let rich, sameText(newValue, rich) { return }
       (plain, rich) = (newValue == nil ? nil : plain, newValue?.copy() as? NSAttributedString)
       changed()
     }
