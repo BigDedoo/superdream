@@ -4729,7 +4729,7 @@
     },
     "ios/Packages/Emerald/Sources/SurfRide.swift": {
       "license": "PolyForm-Noncommercial-1.0.0",
-      "sha256": "d1f6bdcbf926f0ecebed82094971fc5ace6053c8860601ae3be8710a9a3a2e9b",
+      "sha256": "4ddb56c3dd9254195383b5095c0dbf1a1d528970e8c1795a5af41d64c9cb9379",
       "source": "ios/Packages/Emerald/Sources/SurfRide.swift"
     },
     "ios/Packages/Emerald/Sources/SurfTake.swift": {
@@ -5466,6 +5466,11 @@
       "license": "MIT",
       "sha256": "a29a9fd4a290e2f280227fd478fa738508bca1dd91e06c7123f801bf08ef4be5",
       "source": "ios/Tests/test_session.py"
+    },
+    "ios/Tests/test_surface_costume.py": {
+      "license": "MIT",
+      "sha256": "b48d76b83fdc5627d6a4a3dc17466595e32bde70fcbbd5d3a28f685cd7e538b0",
+      "source": "ios/Tests/test_surface_costume.py"
     },
     "ios/Tools/EMERALD-MODELS.md": {
       "license": "PolyForm-Noncommercial-1.0.0",
