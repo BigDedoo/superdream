@@ -69,7 +69,8 @@ void *Buffer::contents() {
     }
     if (!host) { kind = None; logLine("no memory for a buffer of %llu bytes", size); return nullptr; }
     if (!all) {
-      copyBack(host, device.mapped(), size);
+      // Video memory that is not open to the processor holds the zeros of sync(), as `host` does.
+      if (device.mapped()) copyBack(host, device.mapped(), size);
       if (kind == Watched) ResetWriteWatch(host, room);
     }
   }

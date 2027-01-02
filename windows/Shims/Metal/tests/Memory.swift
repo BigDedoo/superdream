@@ -73,6 +73,21 @@ func memory() {
     check(freed.v, "the deallocator ran")
   }
 
+  test("buffers: first used empty, then filled through contents()") {
+    for n in [64, 100_000] {
+      let b = device.makeBuffer(length: n, options: .storageModeShared)!, back = device.makeBuffer(length: n, options: .storageModeShared)!
+      func copy() { commands { let e = $0.makeBlitCommandEncoder()!; e.copy(from: b, sourceOffset: 0, to: back, destinationOffset: 0, size: n); e.endEncoding() } }
+      memset(back.contents(), 9, n); copy()
+      check((0..<n).allSatisfy { back.contents().load(fromByteOffset: $0, as: UInt8.self) == 0 }, "\(n) zeros")
+      memset(b.contents(), 3, n); copy()
+      check(memcmp(b.contents(), back.contents(), n) == 0, "\(n) bytes after the first use")
+      // Filled after the command that reads it was encoded, and before the commit.
+      let late = device.makeBuffer(length: n, options: .storageModeShared)!
+      commands { let e = $0.makeBlitCommandEncoder()!; e.copy(from: late, sourceOffset: 0, to: back, destinationOffset: 0, size: n); e.endEncoding(); memset(late.contents(), 4, n) }
+      check(memcmp(late.contents(), back.contents(), n) == 0, "\(n) bytes written after encoding")
+    }
+  }
+
   test("frames in flight: a buffer written for each frame, handlers, times, order") {
     let inFlight = DispatchSemaphore(value: 3), ring = (0..<3).map { _ in device.makeBuffer(length: 4096, options: .storageModeShared)! }
     let results = (0..<60).map { _ in device.makeBuffer(length: 4096, options: .storageModeShared)! }, order = Box([Int]()), scheduled = Box(0)
