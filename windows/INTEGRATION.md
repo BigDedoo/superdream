@@ -122,6 +122,7 @@ Selector sites: `PersonalPreview` 227, 231, 232, 240; `App` 335, 338, 340; `Berr
 | `Audio.swift` | `start()` respects `HostInput.silent` |
 | `FootAudio.swift` | `#if os(iOS)` becomes `#if os(iOS) \|\| os(Windows)` so `FootAudio.sample(_:)` compiles on Windows |
 | `Tactile.swift` | `#if os(iOS)` becomes `#if os(iOS) \|\| os(Windows)` so `Tactile` methods compile against the CoreHaptics/UIKit shims |
+| `EncounterHUD.swift` | the red plate of the battle menu follows the cartridge's cursor, which a touch screen does not need |
 | `TransformGroups.swift` | narrows `Int` arguments to `Int32` where `TransformReader.h` uses C `long` (32-bit on Windows LLP64) |
 | `ContentStore.swift` | `fstat` asks the `FileHandle`, because Foundation closes the descriptor it was made from on Windows |
 | `PackDownload.swift` | imports `FoundationNetworking`; the app version comes from `GraphicsPack.appVersion`, since there is no Info.plist |

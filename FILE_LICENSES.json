@@ -7549,7 +7549,7 @@
     },
     "windows/INTEGRATION.md": {
       "license": "MIT",
-      "sha256": "d9b0cf9153d6be378d0996e23b1022554ea0e489343145e4a90d43eb3e86b46e",
+      "sha256": "9fad9bc6e01b69a5197aa34c0e404b84eb173d912df1f2003e397c8827caeb81",
       "source": "windows/INTEGRATION.md"
     },
     "windows/README.md": {
@@ -8639,7 +8639,7 @@
     },
     "windows/transform.py": {
       "license": "MIT",
-      "sha256": "ac7dc402ef488f125fd8eeacbe572ecf7aec63e6c13a8691857429f41585dbb0",
+      "sha256": "6874c6d230aba4e8bc0321480e7993e21d78745650ecdb5733b516688219a5ff",
       "source": "windows/transform.py"
     }
   },
