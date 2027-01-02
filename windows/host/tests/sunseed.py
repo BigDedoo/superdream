@@ -25,8 +25,11 @@ def grove():
     spec.loader.exec_module(module)
     real = subprocess.run
     def run(command, **options):
-        if command[:2] == ["xcrun", "clang"]:
-            command = [clang(), *command[2:]]
+        # Without Xcode, newer versions of fixture.py leave xcrun out.
+        if command[0] == "xcrun":
+            command = command[1:]
+        if command[0] == "clang":
+            command = [clang(), *command[1:]]
         return real([str(c) for c in command], **options)
     module.subprocess = type("Proxy", (), {"run": staticmethod(run)})
     return module.cartridge()

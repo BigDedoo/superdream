@@ -8689,7 +8689,7 @@
     },
     "windows/host/tests/sunseed.py": {
       "license": "MIT",
-      "sha256": "1183fa7443f05adbc76b631736ce159d586ef20dc5ad1e109f0112430e953bb5",
+      "sha256": "8355e5c2b14f66657747b3b47c00d448768b142911090cb7db332152f4ef25c3",
       "source": "windows/host/tests/sunseed.py"
     },
     "windows/host/window.c": {
