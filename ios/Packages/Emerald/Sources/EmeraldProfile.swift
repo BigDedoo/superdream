@@ -50,6 +50,8 @@ struct Follow {
   var cells = [UInt16](repeating: 0, count: 400)
   var width = 20, height = 20
   var indoor = false, walking: Int32 = 0
+  private(set) var requestedStep = V2.zero
+  private var hasConnections = false
   // Only the connected edge is open during a handoff. The other three
   // boundaries, the neighboring people and all in-map collisions still apply.
   var entryFace: Int32?
@@ -59,6 +61,7 @@ struct Follow {
     width = map?.width ?? 20
     height = map?.height ?? 20
     indoor = map?.indoor ?? false
+    hasConnections = map?.links.isEmpty == false || map?.id == Region.town
     walking = 0
     cells = [UInt16](repeating: 0xc00, count: width * height)
     regionCells(&cells, Int32(cells.count))
@@ -109,6 +112,7 @@ struct Follow {
     return p
   }
   mutating func advance(_ pad: Pad, from hero: FieldActor, running: Bool) {
+    requestedStep = .zero
     if touch.enabled { return steer(pad, from: hero, running: running) }
     walking = 0
     let r = simd_length(pad.stick)
@@ -120,6 +124,21 @@ struct Follow {
     let d = pad.stick / r
     face = abs(d.x) > abs(d.y) ? (d.x > 0 ? 4 : 3) : (d.y > 0 ? 1 : 2)
     stride(d, r, from: hero, sprint: running && pad.keys & 2 != 0)
+  }
+  // After a turn the floating stick can be ahead of the cartridge by
+  // more than the remaining space at the boundary. Spread that space
+  // over the approach, leaving room for the handoff tick and any turn
+  // still in progress. Collision projection remains authoritative.
+  static func edgeStep(_ step: Float, _ position: Float, _ actor: Float, _ size: Int,
+                       _ frames: Float, _ turning: Bool) -> Float {
+    guard step != 0 else { return step }
+    let distance = step < 0 ? actor : Float(size - 1) - actor
+    guard distance >= 0, distance <= 3 else { return step }
+    let room = (step < 0 ? position : Float(size - 1) - position) + 0.5 - FieldScale.radius
+    guard room > 0 else { return step }
+    let ticks = max(2, distance * frames + 1, turning ? 4 : 0)
+    let limit = room / ticks
+    return step < 0 ? max(step, -limit) : min(step, limit)
   }
   mutating func stride(_ d: V2, _ r: Float, from hero: FieldActor, sprint: Bool) {
     walking = directions[Int(face - 1)].1
@@ -145,6 +164,14 @@ struct Follow {
       let axis = offset / gap
       let brake = min(1, (gap - 0.64) / 0.8)
       delta -= axis * (max(0, simd_dot(delta, axis)) * brake)
+    }
+    // Keep the full step for finishExit once the cartridge confirms it.
+    requestedStep = delta
+    if hasConnections {
+      let frames: Float = hero.running ? 8 : 16
+      let turning = (33...36).contains(hero.action)
+      delta.x = Self.edgeStep(delta.x, position.x, hero.x, width, frames, turning)
+      delta.y = Self.edgeStep(delta.y, position.y, hero.z, height, frames, turning)
     }
     let step = delta * 0.5
     position = project(project(position + step) + step)
@@ -207,6 +234,21 @@ struct Follow {
       }
     }
     return result
+  }
+  // The old grid clips a step at its edge. Restore only the component
+  // through that edge once the cartridge confirms a connected exit.
+  mutating func finishExit(_ pace: inout V2) {
+    if (walking == 32 && position.x < 0.15 && requestedStep.x < 0)
+      || (walking == 16 && position.x > Float(width - 1) - 0.15 && requestedStep.x > 0)
+    {
+      position.x += requestedStep.x - pace.x
+      pace.x = requestedStep.x
+    } else if (walking == 64 && position.y < 0.15 && requestedStep.y < 0)
+      || (walking == 128 && position.y > Float(height - 1) - 0.15 && requestedStep.y > 0)
+    {
+      position.y += requestedStep.y - pace.y
+      pace.y = requestedStep.y
+    }
   }
   mutating func command(_ a: FieldActor) -> Int32 {
     recover(a)
@@ -314,6 +356,8 @@ final class EmeraldProfile: GameProfile {
   var route: Bool { mapID == Region.route }
   var missing = Set<Int32>()
   private var locked = false
+  // Only an observed connected handoff can carry a previous render frame.
+  private(set) var crossingOrigin: (map: Int32, shift: V2)?
   private var awaitingRebase = false
   private var extraRebase = false
   private var crossing = false
@@ -404,6 +448,7 @@ final class EmeraldProfile: GameProfile {
   }
   func sample() { sample(analog: false) }
   private func sample(analog: Bool) {
+    crossingOrigin = nil
     if encounter.mode == 3, encounter.duel.active, encounter.duel.safari?.balls == 0,
       handoff.holdSafariExit()
     {
@@ -524,6 +569,7 @@ final class EmeraldProfile: GameProfile {
     // without changing the map ID used by warps, actors and saves.
     let sceneID = regionPresentationID(id)
     var carried: V2?, stance: Pose?
+    let previousWalking = follow.walking
     if id != mapID || (region != nil && region?.id != sceneID) {
       // On a connection the cartridge publishes the destination header
       // one or two frames before rebasing its object coordinates. Hold the
@@ -540,16 +586,22 @@ final class EmeraldProfile: GameProfile {
       }
       if !awaitingRebase && connected && player != nil {
         awaitingRebase = true
-        if strolling { poses[255]?.position = follow.position }
+        if analog, walksFreely, !locked, player?.vaulting == false, follow.portal == nil {
+          follow.finishExit(&pace)
+        }
+        if strolling { poses[255]?.update(follow.position, follow.face) }
         return
       }
       crossing = awaitingRebase && connected
       // On foot the walk goes on over the border: same place, pace and pose, counted from the next map.
-      if crossing, analog, strolling, let origin = link ?? RegionStream.links(mapID).first(where: { $0.id == id }) {
+      if crossing, analog, let origin = link ?? RegionStream.links(mapID).first(where: { $0.id == id }) {
         let shift = V2(origin.x, origin.z)
-        carried = follow.position + pace - shift
-        stance = poses[255]
-        stance?.position -= shift
+        crossingOrigin = (mapID, shift)
+        if strolling {
+          carried = follow.position + pace - shift
+          stance = poses[255]
+          stance?.position -= shift
+        }
       }
       player = nil
       approachFrames = 0
@@ -701,6 +753,7 @@ final class EmeraldProfile: GameProfile {
       if analog, !locked, !hero.surfing, !hero.cycling, !hero.vaulting, far < 1.3 {
         (follow.position, follow.face) = (point, stride)
         follow.entryFace = stride
+        follow.walking = previousWalking
         poses[255] = stance
         crossing = false
       }
