@@ -1,5 +1,5 @@
 // Runs before a cartridge opens, while nothing holds its files. The iOS console manages exports and checkpoints here.
-// Windows users have the files themselves, so this keeps dated copies and decides whether the resume state is current.
+// Windows users have the files themselves, so this keeps dated copies. The host decides whether the resume state is current.
 import Foundation
 
 enum SaveBackup {
@@ -12,7 +12,6 @@ enum SaveBackup {
     guard !item.study, !item.rescuePreview else { return }
     let fm = FileManager.default
     let save = root.appendingPathComponent(item.digest + ".sav")
-    let resume = root.appendingPathComponent(item.digest + "-v1.state")
     guard let battery = try? Data(contentsOf: save), !battery.isEmpty else { return }
     let folder = root.appendingPathComponent("SaveBackups/" + item.digest, isDirectory: true)
     try fm.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -22,17 +21,6 @@ enum SaveBackup {
       try battery.write(to: folder.appendingPathComponent(stamp(Date()) + ".sav"), options: .atomic)
       for name in old.dropFirst(kept - 1) { try? fm.removeItem(at: folder.appendingPathComponent(name)) }
     }
-    // The state is written after the last battery write of a session. A clearly newer .sav was replaced from
-    // outside, and resuming would silently overwrite it. Keep the state under another name.
-    if let played = modified(resume), let saved = modified(save), saved.timeIntervalSince(played) > 2 {
-      let retired = folder.appendingPathComponent("replaced-v1.state")
-      try? fm.removeItem(at: retired)
-      try fm.moveItem(at: resume, to: retired)
-    }
-  }
-
-  private static func modified(_ url: URL) -> Date? {
-    (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
   }
 
   private static func stamp(_ date: Date) -> String {

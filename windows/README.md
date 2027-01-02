@@ -63,7 +63,7 @@ Everything is below `%LOCALAPPDATA%\SuperdreamPort`, or the folder in `SD_DATA`.
 | | |
 | --- | --- |
 | `<sha1>.sav` | The cartridge's battery save. Both programs use the same file |
-| `<sha1>-v1.state` | The exact place at the last exit. Ignored and set aside when the `.sav` is newer |
+| `<sha1>-v1.state` | The exact place at the last exit. Set aside in `SaveBackups` when it does not belong to the `.sav` |
 | `<sha1>-v1.state.sha256` | Written by the classic player: digests of that state and of the save it belongs to |
 | `SaveBackups/<sha1>/` | The last ten distinct saves, copied when a game opens |
 | `States/<sha1>/` | Save states of the classic player |
@@ -89,6 +89,7 @@ A tape is text: `120 A+RIGHT` holds those keys from frame 120, `130 -` releases 
 ```sh
 python windows/host/tests/sunseed.py .local/windows/roms                        # builds two homebrew test games (MIT Sunseed + battery)
 python windows/host/tests/check.py .local/windows/build/bin .local/windows/roms  # input, resuming and saves, no window
+python windows/host/tests/session.py                                             # the iOS session tests over the Windows files
 python windows/host/tests/live.py .local/windows/build/bin .local/windows/roms   # opens a window for about 20 seconds
 python windows/shaders/tests/run.py                                             # GPU-vs-CPU shader compiler tests (needs vulkan, numpy)
 python windows/Shims/Metal/tests/build.py                                       # Metal/Vulkan shim tests

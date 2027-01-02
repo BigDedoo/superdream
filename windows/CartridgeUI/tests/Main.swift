@@ -86,10 +86,7 @@ func fails(_ body: () throws -> Void) -> Bool { do { try body(); return false } 
     try SaveBackup.recover(item, in: root)
     try SaveBackup.recover(item, in: root)
     check("one copy of an unchanged save", try fm.contentsOfDirectory(atPath: folder.path).count == 1)
-    check("current state kept", fm.fileExists(atPath: state.path))
-    try fm.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -60)], ofItemAtPath: state.path)
-    try SaveBackup.recover(item, in: root)
-    check("outdated state retired", !fm.fileExists(atPath: state.path) && fm.fileExists(atPath: folder.appendingPathComponent("replaced-v1.state").path))
+    check("state left alone", fm.fileExists(atPath: state.path))
     for i in 0..<14 { try Data([7]).write(to: folder.appendingPathComponent(String(format: "2001-01-01 00-00-%02d.sav", i))) }
     try fm.removeItem(at: folder.appendingPathComponent(try fm.contentsOfDirectory(atPath: folder.path).filter { $0.hasPrefix("202") }[0]))
     try SaveBackup.recover(item, in: root)

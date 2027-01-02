@@ -116,6 +116,49 @@ int sd_touch(const char *path, int64_t ticks) {
   return status;
 }
 
+static HANDLE stream(const char *path, const char *name, DWORD access, DWORD make) {
+  size_t a = path ? strlen(path) : 0, b = strlen(name);
+  char *both = malloc(a + b + 2);
+  if (!both) { errno = ENOMEM; return INVALID_HANDLE_VALUE; }
+  CopyMemory(both, path, a);
+  both[a] = ':';
+  CopyMemory(both + a + 1, name, b + 1);
+  wchar_t *wname = a ? wide(both) : NULL;
+  free(both);
+  if (!wname) return INVALID_HANDLE_VALUE;
+  HANDLE file = CreateFileW(wname, access, SHARE, NULL, make, FILE_ATTRIBUTE_NORMAL, NULL);
+  free(wname);
+  if (file == INVALID_HANDLE_VALUE) fail();
+  return file;
+}
+
+int64_t sd_getxattr(const char *path, const char *name, void *bytes, size_t count) {
+  HANDLE file = stream(path, name, GENERIC_READ, OPEN_EXISTING);
+  if (file == INVALID_HANDLE_VALUE) return -1;
+  LARGE_INTEGER size;
+  DWORD got = 0;
+  int64_t result = -1;
+  if (!GetFileSizeEx(file, &size)) fail();
+  else if (!count) result = size.QuadPart;
+  else if ((uint64_t)size.QuadPart > count) errno = ERANGE;
+  else if (!ReadFile(file, bytes, (DWORD)size.QuadPart, &got, NULL)) fail();
+  else result = got;
+  CloseHandle(file);
+  return result;
+}
+
+int sd_setxattr(const char *path, const char *name, const void *bytes, size_t count) {
+  // Opening a stream to write would create a missing file.
+  sd_file_info info;
+  if (sd_stat(path, &info)) return -1;
+  HANDLE file = stream(path, name, GENERIC_WRITE, CREATE_ALWAYS);
+  if (file == INVALID_HANDLE_VALUE) return -1;
+  DWORD put = 0;
+  int status = WriteFile(file, bytes, (DWORD)count, &put, NULL) && put == count ? 0 : fail();
+  CloseHandle(file);
+  return status;
+}
+
 int64_t sd_read(int fd, void *bytes, size_t count) { return _read(fd, bytes, count > 1u << 30 ? 1u << 30 : (unsigned)count); }
 int64_t sd_write(int fd, const void *bytes, size_t count) { return _write(fd, bytes, count > 1u << 30 ? 1u << 30 : (unsigned)count); }
 
