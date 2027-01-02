@@ -44,7 +44,7 @@ __attribute__((target("sse4.1"))) static void copyBack(uint8_t *to, const uint8_
 // fast to read and write on the processor. The system notes the pages written there, and
 // sync() carries them over at commit. A buffer the GPU writes uses the ordinary memory itself.
 // So does any buffer that is made to be filled through contents(), on a system that cannot note pages.
-// What is left there is carried over whole.
+// What is left there is carried over whole. A buffer made from bytes is carried over once, until contents() is called.
 
 static const uint64_t page = platform::page, small = 16384;
 static bool watching() {
@@ -108,7 +108,7 @@ static void zero(Buffer *b) {
 void Buffer::sync() {
   if (coherent || (!exposed && !all)) return;
   std::lock_guard hold(mutex);
-  if (!exposed) {  // never filled
+  if (!exposed && !host) {  // never filled
     all = false;
     // By the processor if it can. The GPU would come to it later, when contents() may have been read and written already.
     if (uint8_t *to = device.mapped()) memset(to, 0, size);
@@ -467,6 +467,7 @@ MVKBuffer *mvk_buffer_create(const void *bytes, uint64_t length, int storage, vo
     else {
       b->all = true;
       if (void *to = b->contents()) memcpy(to, bytes, length);
+      b->exposed = false;  // nobody has the pointer yet
     }
   } else if (storage >= 2) zero(b);
   else b->all = true;

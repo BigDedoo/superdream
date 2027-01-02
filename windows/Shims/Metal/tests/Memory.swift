@@ -136,6 +136,17 @@ func memory() {
     }
   }
 
+  test("buffers: made from bytes, changed later") {
+    for n in [64, 100_000] {
+      let b = device.makeBuffer(bytes: [UInt8](repeating: 8, count: n), length: n, options: .storageModeShared)!, back = device.makeBuffer(length: n, options: .storageModeShared)!
+      func copy() { commands { let e = $0.makeBlitCommandEncoder()!; e.copy(from: b, sourceOffset: 0, to: back, destinationOffset: 0, size: n); e.endEncoding() } }
+      copy(); copy()
+      check((0..<n).allSatisfy { back.contents().load(fromByteOffset: $0, as: UInt8.self) == 8 }, "\(n) bytes as given")
+      b.contents().storeBytes(of: 1, toByteOffset: n - 1, as: UInt8.self); copy()
+      check(back.contents().load(fromByteOffset: n - 1, as: UInt8.self) == 1 && equal(b, back, n), "\(n) bytes after a change")
+    }
+  }
+
   test("frames in flight: a buffer written for each frame, handlers, times, order") {
     let inFlight = DispatchSemaphore(value: 3), ring = (0..<3).map { _ in device.makeBuffer(length: 4096, options: .storageModeShared)! }
     let results = (0..<60).map { _ in device.makeBuffer(length: 4096, options: .storageModeShared)! }, order = Box([Int]()), scheduled = Box(0)
