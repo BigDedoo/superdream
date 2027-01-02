@@ -207,7 +207,7 @@ public final class AVAudioEngine {
     let started = sd_audio_start(format.sampleRate, format.channelCount, { context, samples, frames in
       Unmanaged<Pull>.fromOpaque(context)._withUnsafeGuaranteedRef { $0.render(samples, Int(frames)) }
     }, Unmanaged.passUnretained(pull).toOpaque(), &result)
-    guard let started else { throw AVAudioError(code: result, reason: "Windows audio is unavailable") }
+    guard let started else { throw AVAudioError(code: result, reason: "The system's audio is unavailable") }
     (stream, self.pull) = (started, pull)
   }
   /// Afterwards no render block runs any more.
