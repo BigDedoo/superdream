@@ -11,6 +11,8 @@ struct Window {
   VkExtent2D extent{};
   int width = 0, height = 0, mode = 0;
   bool stale = true;
+  bool lost = false;    // the surface is gone for good
+  bool waited = false;  // the last frame found no free image in time
   std::vector<VkImage> images;
   std::vector<bool> seen;
   std::vector<VkSemaphore> rendered;  // one per image: it is free again when the image is acquired
@@ -24,7 +26,9 @@ static Window &window = *new Window;
 static bool rebuild() {
   auto &w = window;
   VkSurfaceCapabilitiesKHR caps;
-  if (!check(vkGetPhysicalDeviceSurfaceCapabilitiesKHR(device.physical, w.surface, &caps), "vkGetPhysicalDeviceSurfaceCapabilitiesKHR")) return false;
+  VkResult got = vkGetPhysicalDeviceSurfaceCapabilitiesKHR(device.physical, w.surface, &caps);
+  w.lost = got == VK_ERROR_SURFACE_LOST_KHR;
+  if (!check(got, "vkGetPhysicalDeviceSurfaceCapabilitiesKHR")) return false;
   VkExtent2D size = caps.currentExtent;
   if (size.width == ~0u) size = {uint32_t(w.width), uint32_t(w.height)};
   size.width = std::clamp(size.width, caps.minImageExtent.width, std::max(caps.minImageExtent.width, caps.maxImageExtent.width));
@@ -129,15 +133,18 @@ static MVKTexture *fit(Commands *c, MVKTexture *t) {
 static bool present(MVKTexture *t) {
   auto &w = window;
   std::lock_guard hold(w.mutex);
-  if (!w.surface || device.lost || t->desc.samples > 1) return false;
+  if (!w.surface || w.lost || !w.width || !w.height || device.lost || t->desc.samples > 1) return false;  // no size: minimised
   for (int attempt = 0; attempt < 2; attempt++) {
     if (w.stale && !rebuild()) return false;
     int turn = w.turn = (w.turn + 1) % 4;
     if (w.acquiredAt[turn]) waitFor(w.acquiredAt[turn]);
     uint32_t index = 0;
-    VkResult r = vkAcquireNextImageKHR(device.handle, w.chain, 1000000000ull, w.acquired[turn], VK_NULL_HANDLE, &index);
+    // A window that is covered may be shown nothing, for as long as it is covered. Only the first such frame waits for long.
+    VkResult r = vkAcquireNextImageKHR(device.handle, w.chain, w.waited ? 20'000'000ull : 1'000'000'000ull, w.acquired[turn], VK_NULL_HANDLE, &index);
+    w.waited = r == VK_TIMEOUT || r == VK_NOT_READY;
     if (r == VK_ERROR_OUT_OF_DATE_KHR) { w.stale = true; continue; }
-    if (r == VK_TIMEOUT || r == VK_NOT_READY) return false;
+    if (w.waited) return false;
+    if (r == VK_ERROR_SURFACE_LOST_KHR) w.lost = true;
     if (!check(r, "vkAcquireNextImageKHR")) { w.stale = true; return false; }
     if (r == VK_SUBOPTIMAL_KHR) w.stale = true;  // use this image, then start over
     Commands *c = obtain();
@@ -166,7 +173,7 @@ static bool present(MVKTexture *t) {
       r = vkQueuePresentKHR(device.queue, &p);
     }
     if (r == VK_ERROR_OUT_OF_DATE_KHR || r == VK_SUBOPTIMAL_KHR) w.stale = true;
-    else if (!check(r, "vkQueuePresentKHR")) { w.stale = true; return false; }
+    else if (!check(r, "vkQueuePresentKHR")) { w.stale = true; w.lost = r == VK_ERROR_SURFACE_LOST_KHR; return false; }
     return r != VK_ERROR_OUT_OF_DATE_KHR;
   }
   return false;
@@ -190,6 +197,7 @@ static void detach() {
   vkDestroySurfaceKHR(device.instance, w.surface, nullptr);
   w.surface = VK_NULL_HANDLE;
   w.stale = true;
+  w.lost = w.waited = false;
 }
 }  // namespace mvk
 

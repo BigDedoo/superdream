@@ -7924,7 +7924,7 @@
     },
     "windows/Shims/Metal/native/window.cpp": {
       "license": "MIT",
-      "sha256": "a9fb43d7bf8c1790dea59e6d5b45ff84cfcbb7dc4411d780ee18d149230c1ec1",
+      "sha256": "9cbf8128f4385024b031e0f2fc982482fd99ea3bb9f3705c37e5472ec04530b4",
       "source": "windows/Shims/Metal/native/window.cpp"
     },
     "windows/Shims/Metal/tests/Drawing.swift": {
