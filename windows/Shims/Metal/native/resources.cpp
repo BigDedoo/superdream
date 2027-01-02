@@ -2,6 +2,7 @@
 #include "core.h"
 #include <algorithm>
 #include <emmintrin.h>
+#include <new>
 #include <smmintrin.h>
 
 namespace mvk {
@@ -40,16 +41,22 @@ __attribute__((target("sse4.1"))) static void copyBack(uint8_t *to, const uint8_
 // MARK: Buffers
 //
 // The GPU reads `device`, in video memory. contents() returns ordinary memory, which is
-// fast to read and write on the processor. Windows notes the pages written there, and
+// fast to read and write on the processor. The system notes the pages written there, and
 // sync() carries them over at commit. A buffer the GPU writes uses the ordinary memory itself.
+// So does any buffer that is made to be filled through contents(), on a system that cannot note pages.
+// What is left there is carried over whole. A buffer made from bytes is carried over once, until contents() is called.
 
-static const uint64_t page = 4096, small = 16384;
+static const uint64_t page = platform::page, small = 16384;
+static bool watching() {
+  static const bool can = platform::variable("SD_NO_WATCH").empty() && platform::canWatch();
+  return can;
+}
 
 Buffer::~Buffer() {
   if (hostBuffer) vkDestroyBuffer(mvk::device.handle, hostBuffer, nullptr);
   if (hostMemory) vkFreeMemory(mvk::device.handle, hostMemory, nullptr);
-  if (kind == Small) _aligned_free(host);
-  if (kind == Watched) VirtualFree(host, 0, MEM_RELEASE);
+  if (kind == Small) ::operator delete(host, std::align_val_t(page));
+  if (kind == Watched) platform::free(host, room());
   mvk::device.shared.give(device);
 }
 void *Buffer::contents() {
@@ -58,19 +65,19 @@ void *Buffer::contents() {
   std::lock_guard hold(mutex);
   if (exposed) return host;
   if (!host) {
-    uint64_t room = align(size, page);
     if (size <= small) {
       kind = Small;
-      host = (uint8_t *)_aligned_malloc(room, page);
-      if (host) memset(host, 0, room);
+      host = (uint8_t *)::operator new(room(), std::align_val_t(page), std::nothrow);
+      if (host) memset(host, 0, room());
     } else {
       kind = Watched;
-      host = (uint8_t *)VirtualAlloc(nullptr, room, MEM_RESERVE | MEM_COMMIT | MEM_WRITE_WATCH, PAGE_READWRITE);
+      host = platform::allocate(room());
     }
-    if (!host) { kind = None; logLine("no memory for a buffer of %llu bytes", size); return nullptr; }
+    if (!host) { kind = None; logLine("no memory for a buffer of %llu bytes", (unsigned long long)size); return nullptr; }
     if (!all) {
-      copyBack(host, device.mapped(), size);
-      if (kind == Watched) ResetWriteWatch(host, room);
+      // Video memory that is not open to the processor holds the zeros of sync(), as `host` does.
+      if (device.mapped()) copyBack(host, device.mapped(), size);
+      if (kind == Watched && watching()) platform::forget(host, room());
     }
   }
   exposed.store(true, std::memory_order_release);
@@ -101,37 +108,32 @@ static void zero(Buffer *b) {
 void Buffer::sync() {
   if (coherent || (!exposed && !all)) return;
   std::lock_guard hold(mutex);
-  if (!exposed) { all = false; zero(this); return; }  // never filled
+  if (!exposed && !host) {  // never filled
+    all = false;
+    // By the processor if it can. The GPU would come to it later, when contents() may have been read and written already.
+    if (uint8_t *to = device.mapped()) memset(to, 0, size);
+    else zero(this);
+    return;
+  }
   if (all || kind == Small) {
-    if (kind == Watched) ResetWriteWatch(host, align(size, page));
+    if (kind == Watched && watching()) platform::forget(host, room());
     all = false;
     upload(0, size);
     return;
   }
   if (kind != Watched) return;
-  void *dirty[512];
-  uint64_t at = 0, from = 0, to = 0;
-  while (at < size) {
-    ULONG_PTR count = 512;
-    ULONG granularity;
-    if (GetWriteWatch(WRITE_WATCH_FLAG_RESET, host + at, align(size - at, page), dirty, &count, &granularity)) { upload(0, size); return; }
-    for (ULONG_PTR i = 0; i < count; i++) {
-      uint64_t o = (uint8_t *)dirty[i] - host;
-      if (o != to) { upload(from, to - from); from = o; }
-      to = std::min(o + page, size);
-      if (to < o + page) break;
-    }
-    if (count < 512) break;
-    at = (uint8_t *)dirty[511] - host + page;
-  }
-  upload(from, to - from);
+  auto found = [](void *buffer, uint64_t offset, uint64_t length) {
+    auto *b = static_cast<Buffer *>(buffer);
+    if (offset < b->size) b->upload(offset, std::min(length, b->size - offset));
+  };
+  if (!watching() || !platform::changes(host, room(), found, this)) upload(0, size);
 }
 void Buffer::share() {
   if (coherent || storage >= 2 || !contents()) return;
   std::lock_guard hold(mutex);
   if (coherent) return;
   auto &d = mvk::device;
-  uint64_t room = align(size, page);
+  const uint64_t room = this->room();
   VkMemoryHostPointerPropertiesEXT may{VK_STRUCTURE_TYPE_MEMORY_HOST_POINTER_PROPERTIES_EXT};
   const auto type = VK_EXTERNAL_MEMORY_HANDLE_TYPE_HOST_ALLOCATION_BIT_EXT;
   if (d.importAlignment && !(uintptr_t(host) % d.importAlignment) && !(room % d.importAlignment) && vkGetMemoryHostPointerPropertiesEXT &&
@@ -448,7 +450,11 @@ MVKBuffer *mvk_buffer_create(const void *bytes, uint64_t length, int storage, vo
   auto *b = new MVKBuffer;
   b->size = length;
   b->storage = storage;
-  // Room after the end: Metal tolerates reads of a whole vector at the last element.
+  if (!bytes && !external && storage < 2 && length > small && !watching()) {
+    b->all = true;
+    b->share();
+    if (b->coherent) return b;
+  }
   b->device = device.shared.take(length + 16, 256);
   if (!b->device) { b->release(); return nullptr; }
   if (external) {
@@ -461,6 +467,7 @@ MVKBuffer *mvk_buffer_create(const void *bytes, uint64_t length, int storage, vo
     else {
       b->all = true;
       if (void *to = b->contents()) memcpy(to, bytes, length);
+      b->exposed = false;  // nobody has the pointer yet
     }
   } else if (storage >= 2) zero(b);
   else b->all = true;
@@ -473,7 +480,7 @@ void mvk_buffer_did_modify(MVKBuffer *b, uint64_t offset, uint64_t length) {
   b->upload(offset, std::min(length, b->size - offset));
 }
 uint64_t mvk_buffer_address(MVKBuffer *b) { return b->address(); }
-uint64_t mvk_buffer_allocated(MVKBuffer *b) { return b->device.size; }
+uint64_t mvk_buffer_allocated(MVKBuffer *b) { return b->device ? b->device.size : b->room(); }
 
 MVKTexture *mvk_texture_create(const MVKTextureDesc *d) { return createTexture(*d); }
 MVKTexture *mvk_texture_view(MVKTexture *t, int pixels, int type, int level, int levels, int slice, int slices) {

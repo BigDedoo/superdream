@@ -4,16 +4,7 @@
 // what makes encoding on several threads, in any order, free of layout bookkeeping.
 // Hazards are handled with a global memory barrier between encoders and dispatches.
 #pragma once
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#include <windows.h>
-#define VK_NO_PROTOTYPES
-#define VK_USE_PLATFORM_WIN32_KHR
-#include "vulkan/vulkan.h"
+#include "platform.h"
 #include "metalvk.h"
 #include <atomic>
 #include <condition_variable>
@@ -31,11 +22,11 @@
 #define MVK_INSTANCE_FUNCTIONS(X) \
   X(vkDestroyInstance) X(vkEnumeratePhysicalDevices) X(vkGetPhysicalDeviceProperties2) X(vkGetPhysicalDeviceFeatures2) \
   X(vkGetPhysicalDeviceMemoryProperties2) X(vkGetPhysicalDeviceQueueFamilyProperties) X(vkGetPhysicalDeviceFormatProperties) \
-  X(vkEnumerateDeviceExtensionProperties) X(vkCreateDevice) X(vkGetDeviceProcAddr) X(vkCreateWin32SurfaceKHR) X(vkDestroySurfaceKHR) \
+  X(vkEnumerateDeviceExtensionProperties) X(vkCreateDevice) X(vkGetDeviceProcAddr) X(vkDestroySurfaceKHR) \
   X(vkGetPhysicalDeviceSurfaceSupportKHR) X(vkGetPhysicalDeviceSurfaceCapabilitiesKHR) X(vkGetPhysicalDeviceSurfaceFormatsKHR) \
   X(vkGetPhysicalDeviceSurfacePresentModesKHR)
 #define MVK_DEVICE_FUNCTIONS(X) \
-  X(vkGetDeviceQueue) X(vkDeviceWaitIdle) X(vkQueueSubmit2) X(vkQueueWaitIdle) X(vkAllocateMemory) X(vkFreeMemory) X(vkMapMemory) \
+  X(vkDestroyDevice) X(vkGetDeviceQueue) X(vkDeviceWaitIdle) X(vkQueueSubmit2) X(vkQueueWaitIdle) X(vkAllocateMemory) X(vkFreeMemory) X(vkMapMemory) \
   X(vkCreateBuffer) X(vkDestroyBuffer) X(vkGetBufferMemoryRequirements) X(vkBindBufferMemory) X(vkGetBufferDeviceAddress) \
   X(vkCreateImage) X(vkDestroyImage) X(vkGetImageMemoryRequirements2) X(vkBindImageMemory) X(vkCreateImageView) X(vkDestroyImageView) \
   X(vkCreateSampler) X(vkDestroySampler) X(vkCreateSemaphore) X(vkDestroySemaphore) X(vkWaitSemaphores) X(vkGetSemaphoreCounterValue) \
@@ -51,13 +42,14 @@
   X(vkCmdSetStencilWriteMask) X(vkCmdCopyBuffer) X(vkCmdCopyImage) X(vkCmdCopyBufferToImage) X(vkCmdCopyImageToBuffer) X(vkCmdBlitImage) \
   X(vkCmdFillBuffer) X(vkCmdClearColorImage) X(vkCmdClearDepthStencilImage) X(vkCreateSwapchainKHR) X(vkDestroySwapchainKHR) \
   X(vkGetSwapchainImagesKHR) X(vkAcquireNextImageKHR) X(vkQueuePresentKHR)
+#define MVK_OPTIONAL_INSTANCE_FUNCTIONS(X) X(vkGetPhysicalDeviceCalibrateableTimeDomainsEXT)
 #define MVK_OPTIONAL_FUNCTIONS(X) \
   X(vkGetMemoryHostPointerPropertiesEXT) X(vkGetCalibratedTimestampsEXT) X(vkSetDebugUtilsObjectNameEXT) X(vkCmdBeginDebugUtilsLabelEXT) X(vkCmdEndDebugUtilsLabelEXT)
 
 struct MVKTexture;
 namespace mvk {
 #define X(name) extern PFN_##name name;
-MVK_INSTANCE_FUNCTIONS(X) MVK_DEVICE_FUNCTIONS(X) MVK_OPTIONAL_FUNCTIONS(X)
+MVK_INSTANCE_FUNCTIONS(X) MVK_OPTIONAL_INSTANCE_FUNCTIONS(X) MVK_DEVICE_FUNCTIONS(X) MVK_OPTIONAL_FUNCTIONS(X)
 #undef X
 
 struct Object {
@@ -122,6 +114,8 @@ struct Buffer : Object {
   uint64_t hostAddress = 0;
   uint64_t batch = 0;        // the upload batch that last wrote this buffer
   ~Buffer() override;
+  // Room after the end: Metal tolerates reads of a whole vector at the last element.
+  uint64_t room() const { return (size + (kind == External ? 0 : 16) + platform::page - 1) / platform::page * platform::page; }
   void *contents();
   void sync();               // Brings `device` up to date with `host`. Called at commit.
   void share();              // Makes the buffer coherent
@@ -299,6 +293,7 @@ struct Device {
   std::mutex finishedLock;
   std::condition_variable finishedSignal;
   std::deque<Finished> finished;
+  bool closing = false, closed = false;  // the program ends, and the completion thread has left the driver. Guarded by finishedLock
   VkPipelineCache cache = VK_NULL_HANDLE;
   std::atomic<uint64_t> cacheChanged{0};
   std::atomic<bool> lost{false};
@@ -313,6 +308,11 @@ struct Device {
 };
 extern Device &device;
 extern std::atomic<int> validationErrors;
+
+// Start-up, in two steps: a window that is attached first has a say in which card is used. Both return what went
+// wrong, or nothing. They do nothing if the step is done.
+std::string openInstance();
+std::string openDevice(VkSurfaceKHR surface);
 
 VkSampler sampler(const MVKSamplerDesc &d);
 void logLine(const char *format, ...);

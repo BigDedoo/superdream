@@ -1,10 +1,31 @@
 import MetalVK
 
-// Additions for the Windows host and for tests. None of these exist on Apple's platforms.
+// Additions for the host and for tests. None of these exist on Apple's platforms.
 
 public enum MetalPresentMode: Int32, Sendable { case fifo, mailbox, immediate }
 
-/// Opens a swapchain on a window. False, with the reason in the log, if the card cannot draw there.
+/// Opens a swapchain on a window. `make` gets a VkInstance and returns a VkSurfaceKHR for the window, or nil. False, with the
+/// reason in the log, if no card can draw there. Done before anything else with Metal, this also decides which card is used.
+@discardableResult
+public func metalAttachSurface(width: Int, height: Int, make: (_ instance: UnsafeMutableRawPointer) -> UInt64?) -> Bool {
+  var done = false
+  let reason = text { at, size in
+    withoutActuallyEscaping(make) { make in
+      var box: (UnsafeMutableRawPointer) -> UInt64? = make
+      withUnsafeMutablePointer(to: &box) { box in
+        done = mvk_attach_surface({ context, instance, surface in
+          guard let made = context!.assumingMemoryBound(to: ((UnsafeMutableRawPointer) -> UInt64?).self).pointee(instance!) else { return 0 }
+          surface!.pointee = made
+          return 1
+        }, box, Int32(clamping: width), Int32(clamping: height), at, size) != 0
+      }
+    }
+  }
+  if !done { NSLog("Metal: %@", reason) }
+  return done
+}
+#if os(Windows)
+/// The same for a window of Windows.
 @discardableResult
 public func metalAttachWindow(hinstance: UnsafeMutableRawPointer, hwnd: UnsafeMutableRawPointer, width: Int, height: Int) -> Bool {
   var done = false
@@ -12,6 +33,7 @@ public func metalAttachWindow(hinstance: UnsafeMutableRawPointer, hwnd: UnsafeMu
   if !done { NSLog("Metal: %@", reason) }
   return done
 }
+#endif
 /// Call this before the window is destroyed.
 public func metalDetachWindow() { mvk_detach_window() }
 public func metalResizeWindow(width: Int, height: Int) { mvk_resize_window(Int32(clamping: width), Int32(clamping: height)) }
@@ -26,7 +48,7 @@ public func metalPresent(_ texture: MTLTexture) -> Bool { mvk_present(raw(textur
 
 /// Errors reported by the validation layer so far. It runs with SD_VALIDATE=1, or =sync for hazards as well.
 public var metalValidationErrorCount: Int { Int(mvk_validation_errors()) }
-/// The clock of gpuStartTime and gpuEndTime: seconds of QueryPerformanceCounter.
+/// The clock of gpuStartTime and gpuEndTime, in seconds.
 public func metalCurrentTime() -> Double { mvk_now() }
 public func metalWaitUntilIdle() { mvk_wait_idle() }
 public func metalSavePipelineCache() { mvk_save_pipeline_cache() }

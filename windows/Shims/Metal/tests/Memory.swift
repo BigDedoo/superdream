@@ -73,6 +73,80 @@ func memory() {
     check(freed.v, "the deallocator ran")
   }
 
+  test("buffers: scattered pages over many commits, compared with the copy of the GPU") {
+    let page = 4096, pages = 4096, n = pages * page - 100  // does not end with a page
+    let big = device.makeBuffer(length: n, options: .storageModeShared)!, back = device.makeBuffer(length: n, options: .storageModeShared)!, p = big.contents()
+    func same(_ what: String) {
+      commands { let e = $0.makeBlitCommandEncoder()!; e.copy(from: big, sourceOffset: 0, to: back, destinationOffset: 0, size: n); e.endEncoding() }
+      check(memcmp(p, back.contents(), n) == 0, what)
+    }
+    same("never written")
+    var random = SystemRandomNumberGenerator(), value: UInt8 = 1
+    for round in 0..<40 {
+      value &+= 1
+      for _ in 0..<Int.random(in: 0...200, using: &random) { p.storeBytes(of: value, toByteOffset: Int.random(in: 0..<n, using: &random), as: UInt8.self) }
+      same("random bytes, round \(round)")
+    }
+    for start in [0, 1] { for i in stride(from: start, to: pages, by: 2) { p.storeBytes(of: 77, toByteOffset: i * page + 50, as: UInt8.self) }; same("every other page from \(start)") }
+    memset(p + 10 * page - 1, 5, 300 * page + 2); same("a long run that begins and ends within pages")
+    p.storeBytes(of: 6, toByteOffset: 0, as: UInt8.self); p.storeBytes(of: 6, toByteOffset: n - 1, as: UInt8.self); same("first and last byte")
+    same("nothing changed")
+    // Written by another thread while commits go on. Whatever a commit misses must come with a later one.
+    let stop = Box(false), ended = DispatchSemaphore(value: 0)
+    nonisolated(unsafe) let q = p
+    Thread.detachNewThread {
+      var i = 0
+      while !stop.lock.withLock({ stop.v }) { q.storeBytes(of: UInt8(truncatingIfNeeded: i), toByteOffset: i * 7919 * 64 % n, as: UInt8.self); i += 1 }
+      ended.signal()
+    }
+    for _ in 0..<30 { commands { let e = $0.makeBlitCommandEncoder()!; e.copy(from: big, sourceOffset: 0, to: back, destinationOffset: 0, size: n); e.endEncoding() } }
+    stop.lock.withLock { stop.v = true }
+    ended.wait(); same("after writes during commits")
+  }
+
+  test("buffers: first used empty, then filled through contents()") {
+    for n in [64, 100_000] {
+      let b = device.makeBuffer(length: n, options: .storageModeShared)!, back = device.makeBuffer(length: n, options: .storageModeShared)!
+      func copy() { commands { let e = $0.makeBlitCommandEncoder()!; e.copy(from: b, sourceOffset: 0, to: back, destinationOffset: 0, size: n); e.endEncoding() } }
+      memset(back.contents(), 9, n); copy()
+      check((0..<n).allSatisfy { back.contents().load(fromByteOffset: $0, as: UInt8.self) == 0 }, "\(n) zeros")
+      memset(b.contents(), 3, n); copy()
+      check(equal(b, back, n), "\(n) bytes after the first use")
+      // Filled after the command that reads it was encoded, and before the commit.
+      let late = device.makeBuffer(length: n, options: .storageModeShared)!
+      commands { let e = $0.makeBlitCommandEncoder()!; e.copy(from: late, sourceOffset: 0, to: back, destinationOffset: 0, size: n); e.endEncoding(); memset(late.contents(), 4, n) }
+      check(equal(late, back, n), "\(n) bytes written after encoding")
+    }
+  }
+
+  test("buffers: first used empty, and opened while the GPU is still busy") {
+    for n in [8192, 100_000] {
+      let back = (0..<2).map { _ in device.makeBuffer(length: n, options: .storageModeShared)! }, busy = device.makeBuffer(length: 4 << 20, options: .storageModePrivate)!
+      func copy(_ b: MTLCommandBuffer, _ from: MTLBuffer, _ to: MTLBuffer) { let e = b.makeBlitCommandEncoder()!; e.copy(from: from, sourceOffset: 0, to: to, destinationOffset: 0, size: n); e.endEncoding() }
+      // The next buffers get video memory that was used before.
+      autoreleasing { let old = (0..<8).map { _ in device.makeBuffer(length: n, options: .storageModeShared)! }; commands { b in for o in old { memset(o.contents(), 0xEE, n); copy(b, o, back[0]) } } }
+      metalWaitUntilIdle(); Thread.sleep(forTimeInterval: 0.05)
+      let fresh = device.makeBuffer(length: n, options: .storageModeShared)!, first = queue.makeCommandBuffer()!, second = queue.makeCommandBuffer()!
+      for i in 0..<(device.name.contains("llvmpipe") ? 40 : 400) { run(first, busy, 0, 1 << 20, UInt32(i)) }
+      copy(first, fresh, back[0]); first.commit()
+      let early = first.status != .completed, p = fresh.contents()
+      check((0..<n).allSatisfy { p.load(fromByteOffset: $0, as: UInt8.self) == 0 }, "\(n) zeros, GPU \(early ? "busy" : "done")")
+      memset(p, 3, n); copy(second, fresh, back[1]); second.commit(); second.waitUntilCompleted()
+      check(equal(fresh, back[1], n), "\(n) bytes written while the GPU was \(early ? "busy" : "done")")
+    }
+  }
+
+  test("buffers: made from bytes, changed later") {
+    for n in [64, 100_000] {
+      let b = device.makeBuffer(bytes: [UInt8](repeating: 8, count: n), length: n, options: .storageModeShared)!, back = device.makeBuffer(length: n, options: .storageModeShared)!
+      func copy() { commands { let e = $0.makeBlitCommandEncoder()!; e.copy(from: b, sourceOffset: 0, to: back, destinationOffset: 0, size: n); e.endEncoding() } }
+      copy(); copy()
+      check((0..<n).allSatisfy { back.contents().load(fromByteOffset: $0, as: UInt8.self) == 8 }, "\(n) bytes as given")
+      b.contents().storeBytes(of: 1, toByteOffset: n - 1, as: UInt8.self); copy()
+      check(back.contents().load(fromByteOffset: n - 1, as: UInt8.self) == 1 && equal(b, back, n), "\(n) bytes after a change")
+    }
+  }
+
   test("frames in flight: a buffer written for each frame, handlers, times, order") {
     let inFlight = DispatchSemaphore(value: 3), ring = (0..<3).map { _ in device.makeBuffer(length: 4096, options: .storageModeShared)! }
     let results = (0..<60).map { _ in device.makeBuffer(length: 4096, options: .storageModeShared)! }, order = Box([Int]()), scheduled = Box(0)
@@ -123,9 +197,11 @@ func memory() {
     let done = DispatchSemaphore(value: 0)
     Task.detached {
       let b = queue.makeCommandBuffer()!, e = b.makeBlitCommandEncoder()!
-      e.endEncoding(); b.commit(); await b.completed(); done.signal()
+      e.endEncoding(); b.commit(); await b.completed()
+      b.waitUntilCompleted(); await b.completed(); await b.scheduled()  // long after the fact
+      done.signal()
     }
-    check(done.wait(timeout: .now() + 5) == .success, "await completed()")
+    check(done.wait(timeout: .now() + 5) == .success, "await completed(), also when the GPU was faster")
     check((try? library.makeFunction(name: "nothing", constantValues: MTLFunctionConstantValues())) == nil && library.functionNames.contains("paint"), "names")
     let text = "#include <metal_stdlib>\nkernel void paint(texture2d<float, access::write> t [[texture(0)]]) { }"
     check((try? device.makeLibrary(source: text, options: nil))?.functionNames == ["paint"], "makeLibrary(source:)")
