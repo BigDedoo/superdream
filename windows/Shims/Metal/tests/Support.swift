@@ -56,6 +56,8 @@ func pass(_ color: MTLTexture?, clear: MTLClearColor = MTLClearColorMake(0, 0, 0
   if let color { p.colorAttachments[0].texture = color; p.colorAttachments[0].loadAction = .clear; p.colorAttachments[0].clearColor = clear; p.colorAttachments[0].storeAction = .store }
   return p
 }
+/// Holds on to both buffers: after its last use, Swift may free one while its bytes are still compared.
+func equal(_ a: MTLBuffer, _ b: MTLBuffer, _ n: Int) -> Bool { withExtendedLifetime((a, b)) { memcmp(a.contents(), b.contents(), n) == 0 } }
 func commands(_ body: (MTLCommandBuffer) -> Void) {
   let b = queue.makeCommandBuffer()!
   body(b)

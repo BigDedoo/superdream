@@ -111,11 +111,28 @@ func memory() {
       memset(back.contents(), 9, n); copy()
       check((0..<n).allSatisfy { back.contents().load(fromByteOffset: $0, as: UInt8.self) == 0 }, "\(n) zeros")
       memset(b.contents(), 3, n); copy()
-      check(memcmp(b.contents(), back.contents(), n) == 0, "\(n) bytes after the first use")
+      check(equal(b, back, n), "\(n) bytes after the first use")
       // Filled after the command that reads it was encoded, and before the commit.
       let late = device.makeBuffer(length: n, options: .storageModeShared)!
       commands { let e = $0.makeBlitCommandEncoder()!; e.copy(from: late, sourceOffset: 0, to: back, destinationOffset: 0, size: n); e.endEncoding(); memset(late.contents(), 4, n) }
-      check(memcmp(late.contents(), back.contents(), n) == 0, "\(n) bytes written after encoding")
+      check(equal(late, back, n), "\(n) bytes written after encoding")
+    }
+  }
+
+  test("buffers: first used empty, and opened while the GPU is still busy") {
+    for n in [8192, 100_000] {
+      let back = (0..<2).map { _ in device.makeBuffer(length: n, options: .storageModeShared)! }, busy = device.makeBuffer(length: 4 << 20, options: .storageModePrivate)!
+      func copy(_ b: MTLCommandBuffer, _ from: MTLBuffer, _ to: MTLBuffer) { let e = b.makeBlitCommandEncoder()!; e.copy(from: from, sourceOffset: 0, to: to, destinationOffset: 0, size: n); e.endEncoding() }
+      // The next buffers get video memory that was used before.
+      autoreleasing { let old = (0..<8).map { _ in device.makeBuffer(length: n, options: .storageModeShared)! }; commands { b in for o in old { memset(o.contents(), 0xEE, n); copy(b, o, back[0]) } } }
+      metalWaitUntilIdle(); Thread.sleep(forTimeInterval: 0.05)
+      let fresh = device.makeBuffer(length: n, options: .storageModeShared)!, first = queue.makeCommandBuffer()!, second = queue.makeCommandBuffer()!
+      for i in 0..<(device.name.contains("llvmpipe") ? 40 : 400) { run(first, busy, 0, 1 << 20, UInt32(i)) }
+      copy(first, fresh, back[0]); first.commit()
+      let early = first.status != .completed, p = fresh.contents()
+      check((0..<n).allSatisfy { p.load(fromByteOffset: $0, as: UInt8.self) == 0 }, "\(n) zeros, GPU \(early ? "busy" : "done")")
+      memset(p, 3, n); copy(second, fresh, back[1]); second.commit(); second.waitUntilCompleted()
+      check(equal(fresh, back[1], n), "\(n) bytes written while the GPU was \(early ? "busy" : "done")")
     }
   }
 

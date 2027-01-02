@@ -7929,7 +7929,7 @@
     },
     "windows/Shims/Metal/native/resources.cpp": {
       "license": "MIT",
-      "sha256": "6c7303b931094e2c4d89e1cb779673ca94700f62d6c93afebf4fff892f8958be",
+      "sha256": "55fec8c25dd3ce23616bfe23c1b4b497597a7033bded9d082445e958dc8500a1",
       "source": "windows/Shims/Metal/native/resources.cpp"
     },
     "windows/Shims/Metal/native/window.cpp": {
@@ -7954,12 +7954,12 @@
     },
     "windows/Shims/Metal/tests/Memory.swift": {
       "license": "MIT",
-      "sha256": "0829d2b692ee3f07549a0ac7a18f698312cfdd62b611c9ccb519c88ef335c4f8",
+      "sha256": "34a186aa4d25fc098bc641fd2d97eb25296c0abae7ef344c37d7b5216c439232",
       "source": "windows/Shims/Metal/tests/Memory.swift"
     },
     "windows/Shims/Metal/tests/Support.swift": {
       "license": "MIT",
-      "sha256": "4e1002df76f619906c252b33c8a10df47cbe44659641b036d4c75cfd38727ecb",
+      "sha256": "13e0b3f53aa009cfc02a46aa7524ea96b4932e2c8ec22f203393f498bee3d5bb",
       "source": "windows/Shims/Metal/tests/Support.swift"
     },
     "windows/Shims/Metal/tests/Window.swift": {

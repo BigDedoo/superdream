@@ -108,7 +108,13 @@ static void zero(Buffer *b) {
 void Buffer::sync() {
   if (coherent || (!exposed && !all)) return;
   std::lock_guard hold(mutex);
-  if (!exposed) { all = false; zero(this); return; }  // never filled
+  if (!exposed) {  // never filled
+    all = false;
+    // By the processor if it can. The GPU would come to it later, when contents() may have been read and written already.
+    if (uint8_t *to = device.mapped()) memset(to, 0, size);
+    else zero(this);
+    return;
+  }
   if (all || kind == Small) {
     if (kind == Watched && watching()) platform::forget(host, room());
     all = false;
