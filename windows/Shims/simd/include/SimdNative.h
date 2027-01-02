@@ -14,9 +14,15 @@ typedef int sd_int4 __attribute__((ext_vector_type(4)));
 typedef unsigned sd_uint2 __attribute__((ext_vector_type(2)));
 typedef unsigned sd_uint3 __attribute__((ext_vector_type(3)));
 typedef unsigned sd_uint4 __attribute__((ext_vector_type(4)));
-typedef long long sd_long2 __attribute__((ext_vector_type(2)));
-typedef long long sd_long3 __attribute__((ext_vector_type(3)));
-typedef long long sd_long4 __attribute__((ext_vector_type(4)));
+// Swift's Int. `long` has only 32 bits on Windows, and Swift on Linux does not take `long long` for it.
+#ifdef _WIN32
+typedef long long sd_int;
+#else
+typedef long sd_int;
+#endif
+typedef sd_int sd_long2 __attribute__((ext_vector_type(2)));
+typedef sd_int sd_long3 __attribute__((ext_vector_type(3)));
+typedef sd_int sd_long4 __attribute__((ext_vector_type(4)));
 
 // A NaN operand loses against a number, as fmin and fmax define.
 #define SD_FLOATING(V, S, M) \

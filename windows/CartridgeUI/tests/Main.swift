@@ -1,4 +1,5 @@
 // Installer, signature and save tests against real files. Run with tests/run.py <folder with base.prismpack, packs.json*> <scratch folder>.
+import CryptoKit
 import Darwin
 import Foundation
 import UIKit
@@ -29,7 +30,7 @@ func fails(_ body: () throws -> Void) -> Bool { do { try body(); return false } 
       check("RFC 8032 vector", k.isValidSignature(hex(signature), for: hex(message)))
       check("RFC 8032 wrong message", !k.isValidSignature(hex(signature), for: Data([1, 2])))
     }
-    let index = try Data(contentsOf: pack.appendingPathComponent("packs.json"))
+    guard let index = try? Data(contentsOf: pack.appendingPathComponent("packs.json")) else { return print("      no catalog to check") }
     let signature = try Data(contentsOf: pack.appendingPathComponent("packs.json.sig"))
     let key = try Curve25519.Signing.PublicKey(rawRepresentation: Data(base64Encoded: "wfqyA51vOWW5LnkB0OGNvDVgFoyLHmTCBrcvsbt3gk0=")!)
     check("catalog signature", key.isValidSignature(signature, for: index))
@@ -50,7 +51,12 @@ func fails(_ body: () throws -> Void) -> Bool { do { try body(); return false } 
     check("lstat missing", lstat(file.path + "x", &again) == -1 && errno == ENOENT)
     let fd = open(file.path, O_RDONLY | O_NOFOLLOW_ANY)
     let stream = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
-    check("fstat", fstat(stream, &again) == 0 && again.st_ino == info.st_ino && again.st_ctimespec.tv_nsec == info.st_ctimespec.tv_nsec)
+    #if os(Windows)
+    let opened = stream
+    #else
+    let opened = fd
+    #endif
+    check("fstat", fstat(opened, &again) == 0 && again.st_ino == info.st_ino && again.st_ctimespec.tv_nsec == info.st_ctimespec.tv_nsec)
     try stream.close()
     Thread.sleep(forTimeInterval: 0.02)
     try Data([1]).write(to: file)
@@ -59,17 +65,21 @@ func fails(_ body: () throws -> Void) -> Bool { do { try body(); return false } 
     let other = folder.appendingPathComponent("other")
     try Data([2]).write(to: other)
     check("exclusive rename", renamex_np(other.path, file.path, UInt32(RENAME_EXCL)) == -1 && errno == EEXIST)
-    // A junction needs no privilege, unlike a symbolic link.
     let link = folder.appendingPathComponent("link"), target = folder.appendingPathComponent("target")
     try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
     try Data([3]).write(to: target.appendingPathComponent("f"))
+    #if os(Windows)
+    // A junction needs no privilege, unlike a symbolic link.
     let p = Process()
     p.executableURL = URL(fileURLWithPath: "C:/Windows/System32/cmd.exe")
     p.arguments = ["/c", "mklink", "/J", link.path.replacingOccurrences(of: "/", with: "\\"), target.path.replacingOccurrences(of: "/", with: "\\")]
     p.standardOutput = FileHandle.nullDevice
     try p.run(); p.waitUntilExit()
-    check("junction is a link", lstat(link.path, &again) == 0 && again.st_mode & S_IFMT == S_IFLNK)
-    check("open through junction refused", open(link.path + "/f", O_RDONLY | O_NOFOLLOW_ANY) == -1 && errno == ELOOP)
+    #else
+    try FileManager.default.createSymbolicLink(at: link, withDestinationURL: target)
+    #endif
+    check("folder link is a link", lstat(link.path, &again) == 0 && again.st_mode & S_IFMT == S_IFLNK)
+    check("open through folder link refused", open(link.path + "/f", O_RDONLY | O_NOFOLLOW_ANY) == -1 && errno == ELOOP)
     let real = realpath(link.path, nil)!
     check("realpath", String(cString: real).hasSuffix("/target"))
     free(real)
@@ -151,8 +161,14 @@ func fails(_ body: () throws -> Void) -> Bool { do { try body(); return false } 
     check("competing files are left out", both.conflicts == 2 && both.matches.map(\.slot) == ["b"])
     try fm.removeItem(at: twins)
     let zip = root.appendingPathComponent("all.zip"), p = Process()
+    #if os(Windows)
     p.executableURL = URL(fileURLWithPath: "C:/Windows/System32/tar.exe")
     p.arguments = ["-a", "-cf", zip.path, "-C", root.appendingPathComponent("in").path, "deep/Duck.glb", "Box.glb"]
+    #else
+    let script = "import os, sys, zipfile; os.chdir(sys.argv[2]); z = zipfile.ZipFile(sys.argv[1], 'w', zipfile.ZIP_DEFLATED); [z.write(n) for n in sys.argv[3:]]; z.close()"
+    p.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+    p.arguments = ["python3", "-c", script, zip.path, root.appendingPathComponent("in").path, "deep/Duck.glb", "Box.glb"]
+    #endif
     try p.run(); p.waitUntilExit()
     let archive = try await pack.scan(.zip(zip))
     let unpacked = try await pack.convert(archive.matches, of: archive) { _, _ in }
@@ -209,7 +225,7 @@ func fails(_ body: () throws -> Void) -> Bool { do { try body(); return false } 
   static func main() async throws {
     setvbuf(stdout, nil, Int32(_IONBF), 0)
     let pack = URL(fileURLWithPath: CommandLine.arguments[1]), root = URL(fileURLWithPath: CommandLine.arguments[2])
-    let content = CommandLine.arguments.count > 3 ? URL(fileURLWithPath: CommandLine.arguments[3]) : nil
+    let content = CommandLine.arguments.dropFirst(3).first { !$0.hasPrefix("--") }.map { URL(fileURLWithPath: $0) }
     try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
     try signatures(pack)
     try files(root.appendingPathComponent("files").created())

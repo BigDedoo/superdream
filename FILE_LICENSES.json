@@ -7514,7 +7514,7 @@
     },
     "windows/CartridgeUI/tests/Main.swift": {
       "license": "MIT",
-      "sha256": "80c09fd47c60504d416446b82adb370a18aa0beb251404fc832e226a3de1ef03",
+      "sha256": "342beab1d3687d80f20c3fec9dff1884bace2abcb1ebb7ef9bc788ca7ba1693d",
       "source": "windows/CartridgeUI/tests/Main.swift"
     },
     "windows/CartridgeUI/tests/run.py": {
@@ -7554,7 +7554,7 @@
     },
     "windows/Shims/AVFAudio/AVAudioEngine.swift": {
       "license": "MIT",
-      "sha256": "b55eb531532c37eb06855d3db4cd8b5a4b3a53bfa3f1e0d1facf327ac184e44b",
+      "sha256": "4e2c070714e252a9b9ce6334e25c0d7667174e4afe8cf2218d3a068600f977bc",
       "source": "windows/Shims/AVFAudio/AVAudioEngine.swift"
     },
     "windows/Shims/AVFAudio/AVAudioSession.swift": {
@@ -7574,7 +7574,7 @@
     },
     "windows/Shims/AVFAudio/include/AudioNative.h": {
       "license": "MIT",
-      "sha256": "52269bf0c909e333f08bf60eac94eba7628508b0f0e11f04780fc40b6a6d7f22",
+      "sha256": "45fb50dade948a8c61c7c5deada65dad7b89a6ebd272e03d74ae563fd610b019",
       "source": "windows/Shims/AVFAudio/include/AudioNative.h"
     },
     "windows/Shims/AVFAudio/include/module.modulemap": {
@@ -7634,7 +7634,7 @@
     },
     "windows/Shims/Compression/native/compression.c": {
       "license": "MIT",
-      "sha256": "aff548dc997f0b05d354c3c5bbc3c93cfdf234bcc624751b16eb67dbdb06b074",
+      "sha256": "20356b34e24304d49c40aa764f21402b13367c63588311f1e69f44bf9c945118",
       "source": "windows/Shims/Compression/native/compression.c"
     },
     "windows/Shims/Compression/native/lzfse_all.c": {
@@ -8124,7 +8124,7 @@
     },
     "windows/Shims/QuartzCore/Timing.swift": {
       "license": "MIT",
-      "sha256": "bb267fad00430766c95b556c0ad9df6a42b247486a60dc8d0cad8bea1720729d",
+      "sha256": "fbf54bdf1d553949342296035c414783e45ce608a7fc66e1b9fe711bac0c39d3",
       "source": "windows/Shims/QuartzCore/Timing.swift"
     },
     "windows/Shims/QuartzCore/Transform3D.swift": {
@@ -8289,7 +8289,7 @@
     },
     "windows/Shims/os/os.swift": {
       "license": "MIT",
-      "sha256": "36965f82904750728285c5959f7f9535a1a464198a9eef4e1a15e35c8b3f01c3",
+      "sha256": "f37e9c3c6bbde6a7c76c087e59c26eae3d380f58982968c9d02a2911450f8983",
       "source": "windows/Shims/os/os.swift"
     },
     "windows/Shims/simd/Quaternion.swift": {
@@ -8309,7 +8309,7 @@
     },
     "windows/Shims/simd/include/SimdNative.h": {
       "license": "MIT",
-      "sha256": "d48172fe15fa0cf0a4a7922e65691e50681f7c6ab7892a3d46bc4a3db0aad468",
+      "sha256": "73dee88ab398600a3a11cdac734dc109f54c8463e527dbf5e803b5867caf5fe3",
       "source": "windows/Shims/simd/include/SimdNative.h"
     },
     "windows/Shims/simd/include/module.modulemap": {

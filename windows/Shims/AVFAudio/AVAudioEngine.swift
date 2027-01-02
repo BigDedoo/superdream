@@ -1,5 +1,9 @@
 // AVAudioEngine for source nodes that play through the main mixer, over WASAPI.
+#if os(Windows)
 import WinSDK
+#else
+import Glibc
+#endif
 
 public final class AVAudioFormat: Equatable, CustomStringConvertible, @unchecked Sendable {
   public let sampleRate: Double
@@ -111,9 +115,15 @@ private final class Pull {
     var done = 0
     while done < total {
       let count = min(Self.limit, total - done)
+      #if os(Windows)
       var now = LARGE_INTEGER()
       QueryPerformanceCounter(&now)
       stamp.pointee.mHostTime = UInt64(now.QuadPart)
+      #else
+      var now = timespec()
+      clock_gettime(CLOCK_MONOTONIC, &now)
+      stamp.pointee.mHostTime = UInt64(now.tv_sec) * 1_000_000_000 + UInt64(now.tv_nsec)
+      #endif
       for source in sources {
         for channel in 0..<channels {
           list[channel] = AudioBuffer(mNumberChannels: 1, mDataByteSize: UInt32(count * 4), mData: planes + channel * Self.limit)
