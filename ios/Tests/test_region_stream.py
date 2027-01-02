@@ -166,7 +166,7 @@ final class TownAssets {
 }
 final class TestRenderer {
   let gpu = GPU()
-""" + extract("  private var people =", "  private func keep(") + extract(
+""" + extract("  private var people =", "  private func playerPitch(") + extract(
             "  private final class PreparedModel", "  // The warp target"
         ) + """
   func test() {

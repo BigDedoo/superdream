@@ -2359,7 +2359,7 @@ final class Renderer {
         profile.surf.current.draw(&ink, quiet: quiet)
       }
       furniture.vertices.removeAll(keepingCapacity: true)
-      if let map, let profile, map.indoor, profile.follow.fixtures.map == map.id {
+      if !stage, let map, let profile, map.indoor, profile.follow.fixtures.map == map.id {
         roomInk.draw(profile.follow.fixtures, into: &furniture, regions: regions)
       }
       if !stage, let profile, map?.id == profile.decorations.room.map {
