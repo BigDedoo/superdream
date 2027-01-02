@@ -36,7 +36,7 @@ import HostNative
     while true {
       guard let url = next else {
         let answer = ask("Choose your game", """
-          superdream plays a Game Boy Advance cartridge image that you own. Pokémon Emerald (English) gets 3D graphics. \
+          \(product) plays a Game Boy Advance cartridge image that you own. Pokémon Emerald (English) gets 3D graphics. \
           All other Game Boy games run in the classic player.
           """, ["Choose a game file\n.gba, .gbc or .gb", "Quit"])
         guard answer == 0, let chosen = pick() else { return nil }
@@ -62,9 +62,10 @@ import HostNative
   }
 
   static func classic(_ rom: URL) throws {
-    let program = Bundle.main.bundleURL.appendingPathComponent("superdream-classic.exe").path.replacingOccurrences(of: "/", with: "\\")
+    let classicName = product + "-classic.exe"
+    let program = Bundle.main.bundleURL.appendingPathComponent(classicName).path.replacingOccurrences(of: "/", with: "\\")
     guard hostLaunch(program, rom.path.replacingOccurrences(of: "/", with: "\\")) else {
-      throw Problem("superdream-classic.exe is missing from the program's folder.")
+      throw Problem("\(classicName) is missing from the program's folder.")
     }
   }
 
@@ -77,6 +78,9 @@ import HostNative
       }
       return url
     }
+    // windows/package.py --graphics puts a verified generation beside the program.
+    let bundled = Bundle.main.bundleURL.appendingPathComponent("Graphics", isDirectory: true)
+    if FileManager.default.fileExists(atPath: bundled.appendingPathComponent("scene.json").path) { return bundled }
     let pack = GraphicsPack(for: EmeraldPackage.self)
     do {
       if let ready = try perform("Checking the graphics", { work in

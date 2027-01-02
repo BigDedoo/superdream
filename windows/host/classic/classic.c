@@ -1,4 +1,4 @@
-// superdream-classic: the original picture, pixel for pixel, with no Apple shims.
+// superdream-classic: the original picture, pixel for pixel.
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include <math.h>
@@ -7,6 +7,7 @@
 #include <windows.h>
 #include "core.h"
 #include "files.h"
+#include "product.h"
 #include "tape.h"
 
 enum { KeyA = 1, KeyB = 2, KeySelect = 4, KeyStart = 8, KeyRight = 16, KeyLeft = 32, KeyUp = 64, KeyDown = 128, KeyR = 256, KeyL = 512 };
@@ -34,10 +35,10 @@ static struct {
   bool automatic, statistics;
   int limit;
   Tape tape;
-  const char *picture, *recording;
+  const char *picture;
   SDL_JoystickID virtualPad;
   SDL_Joystick *virtualStick;
-  bool padTape;
+  bool padTape, resume, suspend, resumed;
 } app;
 
 static SDL_AtomicInt underruns, pulls, audible;
@@ -114,12 +115,6 @@ static void SDLCALL pull(void *user, SDL_AudioStream *stream, int needed, int to
   }
 }
 
-// What the device really receives, after rate control and mixing.
-static void SDLCALL record(void *user, const SDL_AudioSpec *spec, float *buffer, int length) {
-  const int stride = spec->channels, n = length / (int)sizeof(float) / stride;
-  for (int i = 0; i < n; i++) fwrite(buffer + i * stride, sizeof(float), 1, user);
-}
-
 static void setAudible(bool on) {
   if (!on) SDL_SetAtomicInt(&pulls, 0);
   SDL_SetAtomicInt(&audible, on);
@@ -136,7 +131,47 @@ static void steerAudio(void) {
 
 // MARK: Cartridge
 
+// The place at the last exit is a raw core state. It holds the game's memory but
+// not the battery save, so a state from before an in-game save would make the
+// game write its old progress over the new. A stamp beside the state therefore
+// names both the state and the battery save it belongs to.
+enum { StampSize = 129 };
 static void resumePath(char path[PathMax]) { dataPath(path, "%s-v1.state", app.key); }
+static void stampPath(char path[PathMax]) { dataPath(path, "%s-v1.state.sha256", app.key); }
+static void batteryPath(char path[PathMax]) { dataPath(path, "%s.sav", app.key); }
+
+static bool makeStamp(const void *state, size_t size, char stamp[StampSize + 1]) {
+  char path[PathMax];
+  batteryPath(path);
+  size_t length = 0;
+  void *battery = readShared(path, &length);
+  // A missing battery counts as an empty one. An unreadable one proves nothing.
+  bool good = (battery || !fileExists(path)) && sha256(state, size, stamp) && sha256(battery ? battery : "", length, stamp + 65);
+  stamp[64] = ' ';
+  SDL_free(battery);
+  return good;
+}
+
+// Call before gameBoot, which can create or resize the battery.
+static void *resumable(size_t *size) {
+  char path[PathMax], save[PathMax], expected[StampSize + 1];
+  resumePath(path);
+  void *state = SDL_LoadFile(path, size);
+  if (!state) return NULL;
+  const double suspended = fileTime(path);
+  stampPath(path);
+  size_t length = 0;
+  char *stamp = SDL_LoadFile(path, &length);
+  batteryPath(save);
+  // A state without a stamp comes from another program. Trust it only if it is the newer file.
+  bool good = stamp ? length == StampSize && makeStamp(state, *size, expected) && !memcmp(stamp, expected, StampSize)
+    : !fileExists(path) && fileTime(save) <= suspended;
+  SDL_free(stamp);
+  if (good) return state;
+  SDL_free(state);
+  toast("Started from your in-game save");
+  return NULL;
+}
 
 static bool writeState(const char *path) {
   size_t size = classicStateSize();
@@ -154,11 +189,20 @@ static bool readState(const char *path) {
   return good;
 }
 
-static void suspend(void) {
-  if (!classicRunning()) return;
-  char path[PathMax];
+static bool suspend(void) {
+  if (!classicRunning()) return true;
+  char path[PathMax], stamp[StampSize + 1];
+  size_t size = classicStateSize();
+  void *data = size ? SDL_malloc(size) : NULL;
+  // If only one of the two files arrives, they do not match and the battery wins.
+  bool good = data && gameSave(data) && makeStamp(data, size, stamp);
+  stampPath(path);
+  good = good && replaceFile(path, stamp, StampSize);
   resumePath(path);
-  if (!writeState(path)) toast("Could not save your place");
+  good = good && replaceFile(path, data, size);
+  SDL_free(data);
+  if (!good) toast("Could not save your place");
+  return good;
 }
 
 static void closeGame(void) {
@@ -167,12 +211,14 @@ static void closeGame(void) {
   if (app.stream) SDL_LockAudioStream(app.stream);
   gameClose();
   if (app.stream) SDL_UnlockAudioStream(app.stream);
+  if (app.texture) SDL_DestroyTexture(app.texture);
+  app.texture = NULL;
 }
 
 static void remember(void) {
   if (app.window) {
     char text[300];
-    SDL_snprintf(text, sizeof text, "%s - superdream classic", app.title);
+    SDL_snprintf(text, sizeof text, "%s - %s classic", app.title, productName());
     SDL_SetWindowTitle(app.window, text);
   }
   saveSettings();
@@ -181,7 +227,7 @@ static void remember(void) {
 static bool boot(const char *rom, bool resume) {
   size_t size = 0;
   void *data = SDL_LoadFile(rom, &size);
-  char key[41], save[PathMax], state[PathMax];
+  char key[41], save[PathMax];
   bool good = data && size >= 192 && size <= 33554432 && sha1(data, size, key) && gameRecognizes(rom);
   SDL_free(data);
   if (!good) {
@@ -197,7 +243,7 @@ static bool boot(const char *rom, bool resume) {
   char *dot = SDL_strrchr(app.title, '.');
   if (dot) *dot = 0;
 
-  dataPath(save, "%s.sav", key);
+  batteryPath(save);
   if (!fileExists(save)) {
     // Adopt a battery save from beside the ROM, without touching it.
     char beside[PathMax];
@@ -207,29 +253,28 @@ static bool boot(const char *rom, bool resume) {
     if (dot && fileExists(beside) && copyNew(beside, save)) toast("Imported the save beside this ROM");
   }
   backupSave(save, key);
+  size_t length = 0;
+  void *place = resume ? resumable(&length) : NULL;
+  app.resumed = false;
   if (app.stream) SDL_LockAudioStream(app.stream);
   setAudible(false);
-  int states = gameBoot(app.rom, save);
+  bool ready = gameBoot(app.rom, save);
+  if (ready && place && !(app.resumed = gameRestore(place, length))) {
+    // The core can change before it rejects a state, so start it again.
+    toast("Could not resume, started from your in-game save");
+    ready = gameBoot(app.rom, save);
+  }
   if (app.stream) SDL_UnlockAudioStream(app.stream);
-  if (!states) {
+  SDL_free(place);
+  if (!ready) {
     toast("The emulator could not start this game");
     return false;
-  }
-  resumePath(state);
-  // After a crash the battery can be newer than the last suspended state.
-  // Resuming would then bring back old progress, so start from the save.
-  double saved = fileTime(save), suspended = fileTime(state);
-  if (resume && suspended >= 0) {
-    if (saved > suspended + 2) toast("Started from your newer in-game save");
-    else if (!readState(state)) toast("Could not resume, started from your save");
   }
   app.period = 1 / gameRate();
   app.next = now();
   app.level = TargetLevel;
   app.frames = 0;
   app.paused = false;
-  if (app.texture) SDL_DestroyTexture(app.texture);
-  app.texture = NULL;
   if (app.renderer) {
     app.texture = SDL_CreateTexture(app.renderer, SDL_PIXELFORMAT_XBGR8888, SDL_TEXTUREACCESS_STREAMING, gameWidth(), gameHeight());
     SDL_SetTextureBlendMode(app.texture, SDL_BLENDMODE_NONE);
@@ -254,7 +299,9 @@ static void loadSlot(bool undo) {
   statePath(safety, "undo");
   if (!fileExists(path)) { toast(undo ? "Nothing to undo" : "State %d is empty", app.slot + 1); return; }
   if (!undo) writeState(safety);
-  toast(!readState(path) ? "State %d is not valid" : undo ? "Load undone" : "Loaded state %d", app.slot + 1);
+  bool good = readState(path);
+  if (!good && !undo) readState(safety);
+  toast(!good ? "State %d is not valid" : undo ? "Load undone" : "Loaded state %d", app.slot + 1);
 }
 
 // MARK: Picture
@@ -318,7 +365,9 @@ static void draw(void) {
       SDL_RenderFillRect(app.renderer, NULL);
       for (int i = 0; i < count; i++) text(right / 2 - 170, bottom / 2 - count * 5.5f + i * 11, help[i]);
     } else {
-      static const char *const lines[] = {"superdream classic", "", "Drop a .gba, .gbc or .gb file here,", "or click to choose one.", "", "F1 shows the keys."};
+      char title[80];
+      SDL_snprintf(title, sizeof title, "%s classic", productName());
+      const char *const lines[] = {title, "", "Drop a .gba, .gbc or .gb file here,", "or click to choose one.", "", "F1 shows the keys."};
       for (int i = 0; i < 6; i++, y += 12) text(right / 2 - SDL_strlen(lines[i]) * 4.f, y, lines[i]);
     }
   }
@@ -528,7 +577,7 @@ static bool SDLCALL watch(void *user, SDL_Event *e) {
 }
 
 static int headless(const char *rom, int scale) {
-  if (!boot(rom, false)) return 2;
+  if (!boot(rom, app.resume)) return 2;
   double start = now();
   float left[1024], right[1024];
   double energy = 0;
@@ -539,13 +588,14 @@ static int headless(const char *rom, int scale) {
       for (unsigned i = 0; i < n; i++) energy += left[i] * left[i];
     }
   }
-  printf("frames %d, %dx%d at %.4f Hz, %.0fx real time, audio energy %.3f\n", app.frames, gameWidth(), gameHeight(), gameRate(),
+  printf("%s, frames %d, %dx%d at %.4f Hz, %.0fx real time, audio energy %.3f\n", app.resumed ? "resumed" : "started", app.frames, gameWidth(), gameHeight(), gameRate(),
     app.frames * app.period / (now() - start), energy);
   if (app.picture) {
     SDL_Surface *s = cartridgeSurface();
     SDL_Surface *large = SDL_ScaleSurface(s, s->w * scale, s->h * scale, SDL_SCALEMODE_NEAREST);
     if (!SDL_SavePNG(large, app.picture)) { printf("%s\n", SDL_GetError()); return 3; }
   }
+  if (app.suspend && !suspend()) return 3;
   gameClose();
   return 0;
 }
@@ -567,9 +617,11 @@ static int play(const char *rom) {
   SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, "480");
   SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, app.pauseUnfocused && !app.automatic ? "0" : "1");
   SDL_SetHint(SDL_HINT_WINDOWS_CLOSE_ON_ALT_F4, "1");
-  SDL_SetAppMetadata("superdream classic", "1.0", "superdream.classic");
+  char title[80];
+  SDL_snprintf(title, sizeof title, "%s classic", productName());
+  SDL_SetAppMetadata(title, "1.0", NULL);
   if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD)) {
-    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "superdream classic", SDL_GetError(), NULL);
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, title, SDL_GetError(), NULL);
     return 1;
   }
   app.opened = SDL_RegisterEvents(1);
@@ -577,10 +629,10 @@ static int play(const char *rom) {
   SDL_Rect screen = {0, 0, 1280, 800};
   SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &screen);
   int scale = SDL_max(2, SDL_min(screen.w * 3 / 4 / 240, screen.h * 3 / 4 / 160));
-  app.window = SDL_CreateWindow("superdream classic", 240 * scale, 160 * scale, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | (app.fullscreen && !app.automatic ? SDL_WINDOW_FULLSCREEN : 0));
+  app.window = SDL_CreateWindow(title, 240 * scale, 160 * scale, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | (app.fullscreen && !app.automatic ? SDL_WINDOW_FULLSCREEN : 0));
   app.renderer = app.window ? SDL_CreateRenderer(app.window, NULL) : NULL;
   if (!app.renderer) {
-    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "superdream classic", SDL_GetError(), NULL);
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, title, SDL_GetError(), NULL);
     return 1;
   }
   SDL_SetWindowMinimumSize(app.window, 240, 160);
@@ -588,8 +640,6 @@ static int play(const char *rom) {
   if (app.fullscreen && !app.automatic) SDL_HideCursor();
   const SDL_AudioSpec spec = {SDL_AUDIO_F32, 2, 48000};
   app.stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, pull, NULL);
-  FILE *tap = app.recording ? fopen(app.recording, "wb") : NULL;
-  if (app.stream && tap) SDL_SetAudioPostmixCallback(SDL_GetAudioStreamDevice(app.stream), record, tap);
   if (app.stream) SDL_ResumeAudioStreamDevice(app.stream);
   else toast("No sound: %s", SDL_GetError());
   if (rom[0]) boot(rom, !app.automatic);
@@ -632,7 +682,6 @@ static int play(const char *rom) {
   if (!app.automatic) closeGame();
   saveSettings();
   if (app.stream) SDL_DestroyAudioStream(app.stream);
-  if (tap) fclose(tap);
   gameClose();
   SDL_Quit();
   return 0;
@@ -643,11 +692,12 @@ static const char usage[] =
   "  --frames N        stop after N frames, without a window unless --windowed\n"
   "  --input TAPE      play a tape: lines of \"frame KEY+KEY\", or \"frame -\"\n"
   "  --screenshot PNG  save the last frame\n"
+  "  --resume          with --frames, continue from the place kept at the last exit\n"
+  "  --suspend         with --frames, keep the place at the end. Without it a run ends like a crash\n"
   "  --scale K         enlarge a headless screenshot\n"
   "  --windowed        run --frames in real time, in a window with sound\n"
   "  --pad             play the tape through a virtual gamepad that is plugged in late\n"
   "  --stats           print pacing and sound statistics\n"
-  "  --record RAW      with --windowed, write the left channel sent to the device (float)\n"
   "  --aspect          fill the height instead of using whole pixels\n";
 
 int main(int argc, char **argv) {
@@ -665,7 +715,8 @@ int main(int argc, char **argv) {
     if (!strcmp(a, "--frames") && value) { app.limit = SDL_atoi(value); app.automatic = true; i++; }
     else if (!strcmp(a, "--input") && value) { if (!tapeLoad(&app.tape, value)) { printf("Cannot read tape %s\n", value); return 2; } i++; }
     else if (!strcmp(a, "--screenshot") && value) { app.picture = value; i++; }
-    else if (!strcmp(a, "--record") && value) { app.recording = value; i++; }
+    else if (!strcmp(a, "--resume")) app.resume = true;
+    else if (!strcmp(a, "--suspend")) app.suspend = true;
     else if (!strcmp(a, "--scale") && value) { scale = SDL_clamp(SDL_atoi(value), 1, 16); i++; }
     else if (!strcmp(a, "--windowed")) windowed = true;
     else if (!strcmp(a, "--pad")) app.padTape = true;

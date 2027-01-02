@@ -4,13 +4,17 @@ Collects the programs from <SD_OUT>/bin into a folder that runs on a PC without 
 both programs, every DLL they import that Windows does not have (Swift runtime, SDL3, Visual C++ runtime), the compiled
 shaders, the photographs of the handheld, notices and a read-me. Fails if something is missing.
 
-It never includes a cartridge image, a save, or the graphics pack, which the program downloads and verifies itself.
+It never includes a cartridge image or a save. The program downloads and verifies the graphics pack itself unless
+--graphics adds it.
+--name NAME gives the build a name of its own, which every copy that you pass on needs (TRADEMARKS.md).
+--graphics DIR adds an installed or extracted generation of the graphics pack with its notice, for use without a download.
+--source adds the source code that the programs were built from, without the reserved brand assets.
 --hardware DIR only converts the photographs, for running from the build folder with SD_HARDWARE=DIR.
 
 Needs Pillow and pillow-heif. Windows cannot decode the HEIC photographs without a codec from its store, so they
 become PNG here. transform.py changes the names in DeckShell.swift to match.
 """
-import argparse, hashlib, os, pathlib, shutil, struct, sys
+import argparse, hashlib, json, os, pathlib, re, shutil, struct, subprocess, sys, zipfile
 import build
 
 REPO, IOS, LOCAL = build.REPO, build.IOS, build.LOCAL
@@ -96,12 +100,16 @@ def hardware(out):
     return done
 
 
-README = """superdream for Windows
-======================
+README = """@NAME@ for Windows
+@LINE@
+@ABOUT@
+Unpack the whole folder first. Then start @NAME@.exe and choose a cartridge image that you own. Pokemon Emerald
+(English, revision 0) is played with 3D graphics@PACK@. Every other Game Boy,
+Game Boy Color or Game Boy Advance game opens in @NAME@-classic.exe. This folder contains no games.
 
-Start superdream.exe and choose a cartridge image that you own. Pokemon Emerald (English) is played with 3D graphics,
-which the program downloads once (about 620 MB) and verifies. Every other Game Boy, Game Boy Color or
-Game Boy Advance game opens in superdream-classic.exe. This folder contains no games.
+The Pokemon and trainers in 3D battles are placeholders by design. The graphics contain no Nintendo models.
+
+Windows may warn about an unknown publisher, because the programs are not signed.
 
 Needs 64-bit Windows 10 or 11 and, for the 3D graphics, a graphics card with a Vulkan 1.3 driver.
 
@@ -110,6 +118,7 @@ A / B      X / Z             L / R      Q / E
 Start      Enter             Select     Backspace or right Shift
 F1         original / 3D picture (in the classic player: all keys)
 F11        full screen       F12        screenshot
+Tab        hold for fast forward
 Esc        pause             Ctrl+O     open another game
 
 Saves, settings and graphics are in %LOCALAPPDATA%\\SuperdreamPort. Dated copies of each save are in its
@@ -118,6 +127,49 @@ SaveBackups folder. Deleting the program does not delete them.
 Licences and notices are in the folder "notices". The Emerald enhancement and its graphics may only be used and shared
 noncommercially.
 """
+
+ABOUT = """
+An unofficial build of the open-source project superdream by Anshu Chimala, ported to Windows. It is not made, endorsed or
+supported by the original author, Nintendo or The Pokemon Company. Original project: https://github.com/achimala/superdream
+
+Changes to the original: a Windows host, and Windows replacements for the Apple frameworks. See windows/INTEGRATION.md in
+source.zip, which holds the source code of this build and the instructions to rebuild it.
+
+Required Notice: Copyright 2026 Anshu Chimala and the superdream enhancement contributors. Licensed under PolyForm
+Noncommercial 1.0.0. https://polyformproject.org/licenses/noncommercial/1.0.0
+"""
+
+
+def graphics(source, out):
+    """One generation as the game reads it. An installed one is compact, and its store keeps the publisher's notice."""
+    if not (source / "scene.json").is_file(): sys.exit(f"{source} has no graphics")
+    rights = next(iter(sorted(source.parents[1].glob("rights.*.json"))), None)
+    if not rights: sys.exit(f"The notice of the graphics is missing beside {source.parent}")
+    for f in source.rglob("*"):
+        if f.is_file() and f.suffix not in (".bin", ".json", ".png"): sys.exit(f"Unexpected file in the graphics: {f}")
+    shutil.copytree(source, out / "Graphics")
+    notice = json.loads(rights.read_text(encoding="utf-8"))
+    text = "Graphics\n========\n\nUnmodified copy of the pack published by the superdream project.\n\n"
+    text += "\n\n".join(f"{k.capitalize()}: {notice[k]}" for k in ("attribution", "license", "source", "scope", "notice") if k in notice)
+    (out / "notices/GRAPHICS.txt").write_text(text + "\n", encoding="utf-8", newline="\r\n")
+
+
+def source(out):
+    names = subprocess.run(["git", "-C", str(REPO), "ls-files", "-co", "--exclude-standard", "-z"], capture_output=True, check=True).stdout.decode("utf-8").split("\0")
+    with zipfile.ZipFile(out / "source.zip", "w", zipfile.ZIP_DEFLATED) as z:
+        for n in sorted(set(names)):
+            if n and not n.startswith("branding/") and (REPO / n).is_file(): z.write(REPO / n, "source/" + n)
+
+
+def archive(folder):
+    """The graphics are compressed already, so they are only stored."""
+    target = folder.with_name(folder.name + ".zip")
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in sorted(folder.rglob("*")):
+            if f.is_file():
+                n = f.relative_to(folder.parent).as_posix()
+                z.write(f, n, zipfile.ZIP_STORED if "/Graphics/" in n or n.endswith((".png", "source.zip")) else zipfile.ZIP_DEFLATED)
+    return target
 
 
 WINDOWS_NOTICES = """# Windows port third-party notices
@@ -171,7 +223,11 @@ def main():
     a.add_argument("--shaders", type=pathlib.Path, default=pathlib.Path(os.environ.get("SD_SHADERS", LOCAL / "shaders")))
     a.add_argument("--hardware", type=pathlib.Path); a.add_argument("--zip", action="store_true")
     a.add_argument("--classic-only", action="store_true", help="only the player that needs neither shaders nor Swift")
+    a.add_argument("--name", default="superdream"); a.add_argument("--graphics", type=pathlib.Path); a.add_argument("--source", action="store_true")
     o = a.parse_args()
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 ._-]{0,28}[A-Za-z0-9]", o.name): sys.exit("--name needs 2 to 30 letters, digits, spaces, dots or hyphens")
+    own = o.name != "superdream"
+    if own and "superdream" in re.sub("[^a-z0-9]", "", o.name.lower()): sys.exit("The superdream name is reserved")
     if o.hardware:
         print(f"{hardware(o.hardware)} files written to {o.hardware}")
         return
@@ -181,22 +237,28 @@ def main():
         if not p.exists(): sys.exit(f"{p} is missing. Run windows/build.py Classic Host first.")
     if o.out.exists():
         # Only ever replace a folder that this script made.
-        if any(o.out.iterdir()) and not (o.out / "superdream-classic.exe").exists(): sys.exit(f"{o.out} is not a bundle, refusing to replace it")
+        if any(o.out.iterdir()) and not any(o.out.glob("*-classic.exe")): sys.exit(f"{o.out} is not a bundle, refusing to replace it")
         shutil.rmtree(o.out)
     o.out.mkdir(parents=True)
-    for f in [*programs, *libraries(programs, [o.bin, *runtime_folders()])]: shutil.copy2(f, o.out)
+    for f in libraries(programs, [o.bin, *runtime_folders()]): shutil.copy2(f, o.out)
+    for f in programs: shutil.copy2(f, o.out / f.name.replace("superdream", o.name))
+    if own: (o.out / "product.txt").write_text(o.name + "\n", encoding="utf-8", newline="\n")
     if not o.classic_only:
         index = o.shaders / "shaders.json"
         if not index.exists(): sys.exit(f"{index} is missing. Run windows/shaders/build.py first.")
         shutil.copytree(o.shaders, o.out / "shaders", ignore=lambda d, n: [x for x in n if not x.endswith((".spv", ".json"))])
         hardware(o.out / "Hardware")
     notices(o.out / "notices")
-    (o.out / "README.txt").write_text(README, encoding="utf-8", newline="\r\n")
+    if o.graphics: graphics(o.graphics.resolve(), o.out)
+    if o.source: source(o.out)
+    pack = ", which are included" if o.graphics else ", which the program downloads once (about 700 MB) and verifies"
+    text = README.replace("@LINE@", "=" * len(o.name + " for Windows")).replace("@ABOUT@", ABOUT if own else "").replace("@PACK@", pack).replace("@NAME@", o.name)
+    (o.out / "README.txt").write_text(text, encoding="utf-8", newline="\r\n")
     files = [f for f in o.out.rglob("*") if f.is_file()]
     bad = [f for f in files if f.suffix.lower() in FORBIDDEN]
     if bad: sys.exit(f"Refusing to bundle {bad[0]}")
     print(f"{o.out}: {len(files)} files, {sum(f.stat().st_size for f in files) / 1e6:.0f} MB")
-    if o.zip: print(shutil.make_archive(str(o.out), "zip", o.out.parent, o.out.name))
+    if o.zip: print(archive(o.out))
 
 
 if __name__ == "__main__":

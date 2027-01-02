@@ -64,6 +64,7 @@ Everything is below `%LOCALAPPDATA%\SuperdreamPort`, or the folder in `SD_DATA`.
 | --- | --- |
 | `<sha1>.sav` | The cartridge's battery save. Both programs use the same file |
 | `<sha1>-v1.state` | The exact place at the last exit. Ignored and set aside when the `.sav` is newer |
+| `<sha1>-v1.state.sha256` | Written by the classic player: digests of that state and of the save it belongs to |
 | `SaveBackups/<sha1>/` | The last ten distinct saves, copied when a game opens |
 | `States/<sha1>/` | Save states of the classic player |
 | `Packs/` | Installed 3D graphics, about 750 MB |
@@ -87,7 +88,8 @@ A tape is text: `120 A+RIGHT` holds those keys from frame 120, `130 -` releases 
 
 ```sh
 python windows/host/tests/sunseed.py .local/windows/roms                        # builds two homebrew test games (MIT Sunseed + battery)
-python windows/host/tests/classic_live.py <bin-dir> .local/windows/roms         # opens windows for about a minute
+python windows/host/tests/check.py .local/windows/build/bin .local/windows/roms  # input, resuming and saves, no window
+python windows/host/tests/live.py .local/windows/build/bin .local/windows/roms   # opens a window for about 20 seconds
 python windows/shaders/tests/run.py                                             # GPU-vs-CPU shader compiler tests (needs vulkan, numpy)
 python windows/Shims/Metal/tests/build.py                                       # Metal/Vulkan shim tests
 python windows/Shims/UIKit/tests/build.py                                       # UIKit/QuartzCore shim tests
@@ -101,4 +103,6 @@ python windows/CartridgeUI/tests/run.py PACK_DIR SCRATCH_DIR CONTENT_DIR --netwo
 Read [LICENSING.md](../LICENSING.md), [TRADEMARKS.md](../TRADEMARKS.md) and
 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) first. The Emerald code and graphics are for noncommercial use,
 and the superdream name is reserved: a build that you pass on needs a name of its own.
+`python windows/package.py --name NAME --source --zip` makes such a build with its source code. `--graphics DIR` also includes an
+installed generation of the graphics from `Packs/<sha1>/generations/`, with its notice.
 [INTEGRATION.md](INTEGRATION.md) explains how the iOS sources are adapted.

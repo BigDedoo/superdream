@@ -1,5 +1,6 @@
 // SDL side of superdream.exe: window, events, keyboard and gamepads.
 #include "HostNative.h"
+#include "../classic/product.h"
 #define SDL_MAIN_HANDLED
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
@@ -20,7 +21,7 @@ bool hostStart(void) {
   SDL_SetHint(SDL_HINT_WINDOWS_CLOSE_ON_ALT_F4, "1");
   // SDL's main wrapper is not used, because Swift owns the entry point.
   SDL_SetMainReady();
-  SDL_SetAppMetadata("superdream", "0.1.0", "superdream.windows");
+  SDL_SetAppMetadata(productName(), "0.1.0", NULL);
   return SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD);
 }
 

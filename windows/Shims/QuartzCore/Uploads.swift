@@ -46,8 +46,8 @@ final class Uploads {
 
   func texture(_ b: BackingStore) -> MTLTexture? {
     if let t = b.texture { return t as? MTLTexture }
-    guard let c = b.context, let p = c.data,
-      let t = withExtendedLifetime(c, { make(b.width, b.height, p, c.bytesPerRow) })
+    guard let c = b.context,
+      let t = c._withBitmapReadAccess({ make(b.width, b.height, $0, c.bytesPerRow) })
     else { return nil }
     b.texture = t
     let (w, h) = (b.width, b.height)
@@ -100,8 +100,7 @@ final class Uploads {
     c.setStrokeColor(.white)
     draw(c)
     c.restoreGState()
-    guard let p = c.data else { return nil }
-    return withExtendedLifetime(c) { make(w, h, p, c.bytesPerRow) }
+    return c._withBitmapReadAccess { make(w, h, $0, c.bytesPerRow) }
   }
 
   /// Rasterises a shape's fill and stroke when it has none at this size.
@@ -165,10 +164,10 @@ final class Uploads {
     c.setFillColor(.white)
     draw(c)
     c.restoreGState()
-    guard let p = c.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
     var a = [Float](repeating: 0, count: w * h)
     let stride = c.bytesPerRow
-    withExtendedLifetime(c) {
+    c._withBitmapReadAccess { bytes in
+      let p = bytes.assumingMemoryBound(to: UInt8.self)
       for y in 0..<h {
         let row = p + y * stride + 3
         for x in 0..<w { a[y * w + x] = Float(row[x * 4]) }

@@ -74,6 +74,22 @@ bool replaceFile(const char *path, const void *data, size_t size) {
   return false;
 }
 
+void *readShared(const char *path, size_t *size) {
+  wchar_t w[PathMax];
+  HANDLE file = CreateFileW(wide(path, w), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL);
+  if (file == INVALID_HANDLE_VALUE) return NULL;
+  LARGE_INTEGER length;
+  DWORD got = 0;
+  void *data = GetFileSizeEx(file, &length) && length.QuadPart < 1 << 26 ? SDL_malloc((size_t)length.QuadPart + 1) : NULL;
+  if (data && (!ReadFile(file, data, (DWORD)length.QuadPart, &got, NULL) || got != length.QuadPart)) {
+    SDL_free(data);
+    data = NULL;
+  }
+  CloseHandle(file);
+  *size = got;
+  return data;
+}
+
 bool copyNew(const char *from, const char *to) {
   wchar_t a[PathMax], b[PathMax];
   return CopyFileW(wide(from, a), wide(to, b), TRUE);
@@ -105,7 +121,7 @@ void backupSave(const char *save, const char *key) {
   if (!same) {
     SYSTEMTIME t;
     GetLocalTime(&t);
-    SDL_snprintf(path, sizeof path, "%s/%04d-%02d-%02d %02d-%02d-%02d.sav", folder, t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond);
+    SDL_snprintf(path, sizeof path, "%s/%04d-%02d-%02d %02d-%02d-%02d-%03d.sav", folder, t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond, t.wMilliseconds);
     if (replaceFile(path, now, size)) {
       for (int i = 9; i < count; i++) {
         SDL_snprintf(path, sizeof path, "%s/%s", folder, names[i]);
@@ -117,9 +133,11 @@ void backupSave(const char *save, const char *key) {
   SDL_free(now);
 }
 
-bool sha1(const void *data, size_t size, char hex[41]) {
-  UCHAR hash[20];
-  if (BCryptHash(BCRYPT_SHA1_ALG_HANDLE, NULL, 0, (PUCHAR)data, (ULONG)size, hash, sizeof hash)) return false;
-  for (int i = 0; i < 20; i++) SDL_snprintf(hex + 2 * i, 3, "%02x", hash[i]);
+static bool digest(BCRYPT_ALG_HANDLE algorithm, const void *data, size_t size, char *hex, int length) {
+  UCHAR hash[32];
+  if (BCryptHash(algorithm, NULL, 0, (PUCHAR)data, (ULONG)size, hash, length)) return false;
+  for (int i = 0; i < length; i++) SDL_snprintf(hex + 2 * i, 3, "%02x", hash[i]);
   return true;
 }
+bool sha1(const void *data, size_t size, char hex[41]) { return digest(BCRYPT_SHA1_ALG_HANDLE, data, size, hex, 20); }
+bool sha256(const void *data, size_t size, char hex[65]) { return digest(BCRYPT_SHA256_ALG_HANDLE, data, size, hex, 32); }
