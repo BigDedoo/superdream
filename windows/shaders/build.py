@@ -231,6 +231,8 @@ def main():
             every = modules(old)
             if old.get("stamp") == stamp and all((o.out / s).exists() for s in every):
                 return print(f"shaders: {len(every)} up to date ({time.time() - start:.1f} s)")
+        if record.exists():  # no longer up to date: a failed or partial build leaves shaders of two versions in the folder
+            record.write_text(json.dumps({**json.loads(record.read_text("utf-8")), "stamp": None}, indent=1), encoding="utf-8", newline="\n")
         functions, errors, cached, asserts = build_library(units, o.j, not o.no_opt, o.out, only=o.only)
         if not o.only:
             fs, e, c = build_compositor(not o.no_opt, o.out)

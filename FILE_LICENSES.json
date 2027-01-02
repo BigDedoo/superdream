@@ -6489,7 +6489,7 @@
     },
     "windows/shaders/build.py": {
       "license": "MIT",
-      "sha256": "2031f07b0d04a50b87024e0496a15f0b3d2510e91993a6ad226deeaec7f531c5",
+      "sha256": "fb46f3b55e73ed18363728b3015fcb15d0ad6b62b151f7ee888d3788eb80cb58",
       "source": "windows/shaders/build.py"
     },
     "windows/shaders/include/metal_atomic": {
